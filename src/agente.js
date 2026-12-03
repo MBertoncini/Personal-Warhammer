@@ -404,6 +404,15 @@ export function agenteEuristico({ nome = "euristica", estro = null, piano: sopra
         return { scelta: a, perche: `${a.nome}: ${a.why}` };
       }
 
+      /* LA CARICA SU CHI È FUGGITO (p. 129): travolgerlo o ridirigere su
+         un altro. L'arbitro mette prima la scelta che consiglia: si
+         ridirige quando la carica nuova, con il test di Comando davanti,
+         arriva più spesso di quanto si prenda il fuggiasco */
+      if (primo("ridirigi")){
+        const a = primo("ridirigi");
+        return { scelta: a, perche: `${a.nome}: ${a.why}` };
+      }
+
       /* MISCHIA: si risolve. Non c'è niente da decidere. */
       if (primo("combatti")){
         const c = primo("combatti");
@@ -462,6 +471,8 @@ Come si ragiona in questo gioco:
 - una carica presa di fianco o di retro vale punti nel risultato del combattimento e toglie i ranghi al nemico;
 - i ranghi contano: un reggimento largo e profondo vince i combattimenti anche senza uccidere;
 - chi perde un combattimento tira un test di rotta, e chi rompe viene inseguito e travolto;
+- se il bersaglio della tua carica fugge, puoi provare a travolgerlo o ridirigere la carica su un altro nemico
+  con un test di Comando; chi ha caricato in questo turno, anche senza arrivare, non tira;
 - le unità da tiro non vanno mandate in mischia, e chi spara dopo aver mosso colpisce peggio;
 - un'unità sola contro due nemici perde: si arriva in due sullo stesso bersaglio quando si può;
 - la mossa «passa» chiude la fase: le unità che non hanno ancora agito in questa fase restano come sono;

@@ -101,11 +101,15 @@ c'era:
 
 - ~~il raggio del Comando del generale~~ — letto: 12″, e 18″ se il
   generale è un Large Target (p. 202). `RAGGIO_GENERALE_GRANDE`;
-- la carica su un bersaglio fuggito: chi lo raggiunge lo travolge,
-  chi non lo raggiunge fa la carica fallita (p. 121?). Manca la
-  ridirezione (in `LIMITI`);
-- chi ripiega in ordine tiene il dado maggiore di 2D6 (`BACKWARD` in
-  `charge.js` lo diceva già, l'arbitro sommava);
+- ~~la carica su un bersaglio fuggito~~ — letto e fatto (2026-12-03,
+  p. 129): chi lo raggiunge lo travolge, chi non lo raggiunge **avanza
+  di tutta la portata e non fa la carica fallita**, e chi carica può
+  ridirigere su un altro nemico con un test di Comando (domanda
+  `ridirigi`, `chiediRidirezione`); la carica ridiretta non ammette
+  *tira e tieni*, e chi fugge da lei non la fa ridirigere ancora. Resta
+  nel limite `ridirezione` la riforma gratuita di chi travolge;
+- ~~chi ripiega in ordine tiene il dado maggiore di 2D6~~ — già fatto
+  nei due punti dell'arbitro (rotta e Panico), letto a p. 134;
 - gli schermagliatori senza bonus di ranghi: la pagina scritta accanto
   (p. 101) è quella che `inCombatOrder` citava già;
 - ~~seguire chi cede terreno~~ — fatto (2026-10-04): chi vince sceglie
@@ -113,7 +117,9 @@ c'era:
   in ordine, o sfondare (pp. 156-157), con la domanda `insegui`. Resta
   nel limite `seguire`: la riforma di chi si trattiene, il giro prima di
   seguire, e la carica di chi inseguendo tocca un'unità nuova;
-- i pestoni contro carri e cavalleria: l'arbitro li tira contro tutti.
+- ~~i pestoni contro carri e cavalleria~~ — letto (p. 177): «Stomp
+  Attacks can only be made by a model that is in base contact with the
+  enemy», senza limiti di tipo di truppa. L'arbitro fa giusto.
 
 **Nei dati**: la lista *Skaven Battle March*, che non aveva né tipo di
 truppa né armi, Michele l'ha tolta (2026-09-19). `partita.mjs` continua
@@ -144,15 +150,21 @@ a dire all'avvio se una lista è in quello stato.
 
 **Da controllare sul libro**:
 
-- p. 141: il quarto del Panico è sulla Forza d'Unità **d'inizio fase**?
-- se un'unità già in fuga caricata deve fuggire di nuovo (oggi non si
-  muove, e la carica la raggiunge o fallisce);
-- il bonus di ordine chiuso con più unità per parte: oggi se ne contano
-  due («2 ordine di combattimento»);
+- ~~p. 141: il quarto del Panico è sulla Forza d'Unità d'inizio fase?~~
+  — sì (p. 160, «more than a quarter (25%) of the Unit Strength it had
+  at the start of that phase»), ed è quello che fa `inizioFase`;
+- ~~se un'unità già in fuga caricata deve fuggire di nuovo~~ — sì,
+  «Units already fleeing must Flee when charged» (p. 120). Fatto
+  (2026-12-03): fugge di nuovo, una volta per fase (`fugaDiReazione`),
+  e la carica che le si offre conta la fuga nuova nella probabilità;
+- ~~il bonus di ordine chiuso con più unità per parte~~ — giusto così:
+  «you may claim this bonus twice because the rule that grants it …
+  does not state otherwise» (p. 153);
 - un Bastiladon che ripiega in ordine con un 5 è finito 12,3″ più in là
   («oltre chi aveva dietro»): il ripiegamento non dovrebbe fermarsi prima?
-- se una carica sul fianco di schermagliatori toglie i ranghi al
-  bersaglio (`disrupted` resta sempre falso).
+- ~~se una carica sul fianco di schermagliatori toglie i ranghi~~ — no:
+  «enemy Skirmishers … do not cause Disruption» (p. 101), e l'arbitro
+  lo sa già (`disruptedFianco`, `!e.loose`).
 
 **Nei dati**: l'export di New Recruit perde le regole d'esercito — Cold
 Blooded dei Lizardmen, Stupidity e Regeneration dei Troll — e ne porta di
@@ -378,12 +390,11 @@ solo; se Michele lo vuole, si corregge a mano la voce.
 
 **Da controllare sul libro**:
 
-- si può tirare dopo una carica fallita? p. 137 dice «a unit cannot
-  shoot if it charged or marched during the preceding Movement phase»,
-  e una carica fallita è una carica dichiarata che si muove: la lettura
-  più probabile è che non tiri, ma `canShoot` non sa che cosa sia un
-  `failedCharge`. Al turno 2 gli Skink Skirmishers 3 hanno caricato a
-  vuoto e poi tirato;
+- ~~si può tirare dopo una carica fallita?~~ — no, fatto (2026-12-03):
+  p. 137 vieta il tiro a chi «charged», e la carica fallita è una carica
+  dichiarata e mossa (p. 121; quella fermata dalla Paura «is considered
+  to have made a failed charge», p. 168). `haCaricato` nell'arbitro, e
+  lo stesso nel pannello del tiro di `deploy.js`;
 - chi insegue e arriva addosso a un'unità nuova (p. 156): l'arbitro lo
   fa fermare a contatto e non succede altro — niente carica, niente
   combattimento al turno dopo;

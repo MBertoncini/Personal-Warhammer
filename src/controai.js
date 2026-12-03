@@ -716,6 +716,7 @@ function etichetta(x){
              : x.id === "dissolvi" && x.fato ? "Dissolvi con la sorte"
              : x.id === "abominio" ? ABOMINIO[x.scelta] || "Abominable Attacks"
              : x.id === "insegui" ? INSEGUI[x.scelta] || "Insegue"
+             : x.id === "ridirigi" ? (x.scelta === "ridirigi" ? "Ridirige la carica" : "Insegue chi fugge")
              : x.id === "vaga" && x.carica ? "Carica col Movimento tirato"
              : x.id === "vaga" && x.dritto ? "Dritta, di quanto ha tirato"
              : ETICHETTA[x.id] || x.id;

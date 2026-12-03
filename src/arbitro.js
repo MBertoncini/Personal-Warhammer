@@ -135,8 +135,8 @@ export const LIMITI = [
     why:"trattenersi, seguire o inseguire si sceglie, e l'arbitro lo chiede a chi ha vinto (p. 156); quello che non fa è la riforma gratuita di chi si trattiene, il giro di 90° o 180° prima di seguire, e la carica di chi inseguendo tocca un'unità nuova (p. 157): si ferma a contatto, e il combattimento comincia al turno dopo senza i bonus della carica" },
   { id:"piuBersagli", what:"chi non può arrivare sul bersaglio senza toccare un altro nemico lo carica insieme, ma quello non sceglie la sua reazione", page:119,
     why:"il libro vuole la carica dichiarata anche contro di lui, che reagisce per conto suo (p. 119), e chi non si può allineare a tutti si fa allineare contro e carica disordinato verso di loro (p. 130): l'arbitro cerca prima un posto che tocchi solo il bersaglio, e se non c'è fa entrare l'altro nel combattimento così com'è, fermo dove sta" },
-  { id:"ridirezione",what:"chi vede fuggire il bersaglio della carica non la ridirige su un altro", page:121,
-    why:"tira comunque, e se non raggiunge chi fugge fa la carica fallita" },
+  { id:"ridirezione",what:"chi travolge il bersaglio in fuga non tenta la riforma gratuita", page:129,
+    why:"«the charging unit may then attempt to reform by making a Leadership test» (p. 129): l'arbitro la lascia dove la carica l'ha portata, girata verso chi ha travolto. La ridirezione invece si gioca: dopo la fuga chi carica sceglie fra travolgere e ridirigere, con il test di Comando" },
   { id:"attraversare", what:"chi fugge passa attraverso le unità senza il test di Pericolo", page:133,
     why:"il test c'è in `charge.js` (`perilAsk`), ma vuole sapere quali modelli hanno attraversato" },
   { id:"ingombro",  what:"chi trova la strada chiusa si ferma, gira un poco, o la aggira scegliendo un varco: nessuno cerca un cammino", page:122,
@@ -1150,6 +1150,7 @@ export const CAMPI = Object.freeze({
   fiamma:   ["uid", "target", "dist", "mira", "attesa"],
   lancia:   ["uid", "spell", "chance", "attesa"],
   dissolvi: ["chance"],
+  ridirigi: ["uid", "scelta", "target", "chance"],
 });
 
 export function options(S){
@@ -1249,6 +1250,15 @@ export function options(S){
     const w = byUid(S, S.pending.uid);
     return { ...base, player: S.pending.lato, fase: "Corpo a corpo", page: 156,
              what: `${w ? w.name : "chi ha vinto"} ha vinto il combattimento: si trattiene, segue o insegue?`,
+             list: S.pending.list };
+  }
+
+  /* il bersaglio e' fuggito: chi carica prova a travolgerlo o ridirige
+     la carica su un altro (p. 129) */
+  if (S.pending && S.pending.kind === "ridirigi"){
+    const u = byUid(S, S.pending.charger), t = byUid(S, S.pending.fuggito);
+    return { ...base, player: u.army, fase: "Movimento", page: 129,
+             what: `${t.name} è fuggita davanti a ${u.name}: la insegue o ridirige la carica?`,
              list: S.pending.list };
   }
 
@@ -1415,12 +1425,32 @@ function opzioniCarica(S){
     if (vagante(u)) continue;
     /* Miasmic Mirage, Earthen Ramparts: chi ce l'ha addosso non carica */
     if (bandiera(u, "noCharge") || stupida(S, u) || u.unito === chiave(S)) continue;
-    const { move } = movimento(S, u);
-    if (!move) continue;
-    const pu = PS.psychOf(u, { joined: capiInFila(S, u) });
-    if (pu.anyFrenzy || pu.impetuous) limite(S, "frenesia");
-    const obbligo = deveCaricare(S, u, pu);
+    out.push(...caricheDi(S, u));
+  }
+  out.sort((a, b) => b.chance - a.chance);
+  const obbligati = [...new Set(out.filter(x => x.deve).map(x => x.nome))];
+  return [...out, avanti(obbligati.length
+    ? `basta cariche: ${obbligati.join(" e ")} ${obbligati.length > 1 ? "devono" : "deve"} caricare, ` +
+      `e passando l'arbitro dichiara per ${obbligati.length > 1 ? "loro" : "lei"} la carica più probabile`
+    : "basta cariche: si passa al movimento")];
+}
+
+/* Le cariche che un'unita' puo' dichiarare adesso, una per bersaglio.
+   Le chiama l'elenco della casella, e la ridirezione (p. 129): «a unit
+   which the charging unit could have declared a charge against at the
+   beginning of this phase» — chi carica non si e' ancora mosso, e quello
+   che vede adesso e' quello che vedeva allora, piu' chi e' stato
+   scoperto da chi e' fuggito, che il libro conta anche lui. */
+function caricheDi(S, u, { escludi = null } = {}){
+  const out = [];
+  const { move } = movimento(S, u);
+  if (!move) return out;
+  const pu = PS.psychOf(u, { joined: capiInFila(S, u) });
+  if (pu.anyFrenzy || pu.impetuous) limite(S, "frenesia");
+  const obbligo = deveCaricare(S, u, pu);
+  {
     for (const t of nemiciDi(S, u)){
+      if (escludi != null && t.uid === escludi) continue;
       const paura = pauraDi(S, u, t, "charge");
       if (paura.already && !paura.passed) continue;
       const tc = terrenoDiCarica(S, u, t);
@@ -1443,8 +1473,19 @@ function opzioniCarica(S){
          lo scorrere lungo la faccia rifaceva il conto con il migliore */
       let chance = extra ? CH.chargeChance(need, MV.swiftOf(u), !!d.worst) : d.chance;
       if (chance <= 0) continue;
-      /* la Paura prima di dichiarare: entra nella probabilita' */
       let nota = "";
+      /* Chi sta gia' fuggendo, caricato, fugge di nuovo prima che si tiri
+         (p. 120): la carica lo prende solo se la portata batte la distanza
+         piu' la fuga nuova, e lo travolge (p. 129). Prima l'opzione
+         diceva la probabilita' di arrivargli da fermo. */
+      if (t.fled && t.fugaDiReazione !== chiave(S)){
+        chance = facceDiFuga(t).reduce((s, [f, q]) =>
+          s + q * CH.chargeChance(Math.max(0, r1(need + f)), MV.swiftOf(u), !!d.worst), 0);
+        if (chance <= 0) continue;
+        nota += `; ${t.name} sta fuggendo: caricata fugge di nuovo prima del tiro, ` +
+                "e se la carica la prende la travolge (pp. 120, 129)";
+      }
+      /* la Paura prima di dichiarare: entra nella probabilita' */
       if (paura.must && !paura.auto){
         const ok = passaIl(ldOf(S, u, { zitto: true }), PS.coldDice("fear", pu));
         chance *= ok;
@@ -1468,12 +1509,7 @@ function opzioniCarica(S){
                  chance, page: 119 });
     }
   }
-  out.sort((a, b) => b.chance - a.chance);
-  const obbligati = [...new Set(out.filter(x => x.deve).map(x => x.nome))];
-  return [...out, avanti(obbligati.length
-    ? `basta cariche: ${obbligati.join(" e ")} ${obbligati.length > 1 ? "devono" : "deve"} caricare, ` +
-      `e passando l'arbitro dichiara per ${obbligati.length > 1 ? "loro" : "lei"} la carica più probabile`
-    : "basta cariche: si passa al movimento")];
+  return out;
 }
 
 /* ---- chi deve caricare (Frenzy, Impetuous) ----
@@ -2640,7 +2676,7 @@ function opzioniTiro(S){
        l'arbitro non lo passava a `canShoot`: i Warplock Jezzails
        marciavano e sparavano nello stesso turno, e il Warp Lightning
        Cannon pure. La riga delle regole sta sul profilo dell'arma. */
-    const gate = SH.canShoot({ charged: !!u.charged, marched: !!(u.moved && u.moved.kind === "march"),
+    const gate = SH.canShoot({ charged: haCaricato(u), marched: !!(u.moved && u.moved.kind === "march"),
                                engaged: ingaggiata(S, u), fleeing: !!u.fled,
                                moved: haMosso(u), weaponFlags: SH.weaponFlagsOf(arma) });
     if (!gate.can) continue;
@@ -3330,9 +3366,107 @@ const SOSPESI = { primo: ["primo", "avanti"], dissolvi: ["dissolvi", "lascia", "
                   raccogli: ["accetta", "rifiuta", "avanti"],
                   ritira: ["ritira", "nessuna", "avanti"],
                   abominio: ["abominio", "avanti"],
-                  insegui: ["insegui", "avanti"] };
+                  insegui: ["insegui", "avanti"],
+                  ridirigi: ["ridirigi", "avanti"] };
 const no = why => ({ ok: false, text: why });
 const si = text => ({ ok: true, text });
+
+/* La dichiarazione, dal tiro della Paura alla domanda della reazione.
+   Sta fuori dal gesto perche' la chiama anche la ridirezione (p. 129),
+   che dichiara una carica nuova senza essere un gesto nuovo: a quella
+   «the only charge reactions available to it are Hold and Flee», e chi
+   fugge da lei non la fa ridirigere un'altra volta. */
+function dichiara(S, u, t, { ridiretta = false } = {}){
+  const { move } = movimento(S, u);
+  const tc = terrenoDiCarica(S, u, t);
+  const d = CH.declareCharge({
+    charger: { name: u.name, box: boxOf(u, S.units), move, swift: MV.swiftOf(u), loose: !!u.loose },
+    target:  { name: t.name, box: boxOf(t, S.units) },
+    pieces: S.terrain, worst: tc.eff.worstDie, slow: tc.lento,
+  });
+  if (!d || !d.can) return no(`carica impossibile: ${d ? d.why : "?"}`);
+  /* la Paura si tira prima di dichiarare (p. 168) */
+  const paura = pauraDi(S, u, t, "charge");
+  if (paura.already && !paura.passed) return no("ha già fallito la Paura in questo turno");
+  if (paura.must){
+    const pu = PS.psychOf(u, { joined: capiInFila(S, u) });
+    const res = testPsico(S, u, "fear", pu, paura.why, 168);
+    if (!res.auto) u.paura = { key: chiave(S), passed: res.passed };
+    if (!res.passed){
+      u.moved = { kind: "failedCharge", inches: 0 };
+      say(S, `${u.name} non carica ${t.name}: resta ferma, ed è una carica fallita (p. 168).`,
+          { army: u.army, page: 168 });
+      return si("la Paura la ferma");
+    }
+  }
+  say(S, `${u.name} dichiara la carica su ${t.name}: ${d.why}.`, { army: u.army, page: 119 });
+  /* la reazione tocca a chi la subisce, e viene prima del tiro */
+  /* Chi non puo' fuggire lo dice `psych.js`. Prima gli si passava un
+     `canFlee` che `reactions` non legge, e un reggimento Immune to
+     Psychology sceglieva la fuga come chiunque. */
+  const pt = PS.psychOf(t, { joined: capiDi(S, t) });
+  const puo = PS.canFleeReaction(pt);
+  /* «Cumbersome» e «Quick Shot» stanno sul profilo dell'arma e non
+     sull'unita', e nessuno le leggeva: il Warp Lightning Cannon
+     teneva e sparava in faccia ai Black Orc, che il libro non gli
+     lascia fare (p. 167). */
+  const armaT = CB.rangedWeapons(t)[0];
+  const ft = SH.weaponFlagsOf(armaT);
+  const r = CH.reactions({ dist: d.dist, chargerMove: move, shots: quantiTirano(S, t),
+                           noFlee: puo.can ? "" : puo.why, mustHold: puo.hold ? puo.why : "",
+                           fleeing: !!t.fled, engaged: ingaggiata(S, t),
+                           noShoot: ridiretta
+                             ? "la carica è ridiretta: non c'è il tempo di tirare (p. 129)"
+                             : ft.cumbersome && !ft.quickShot
+                             ? "l'arma è ingombrante: non si alza in faccia a chi carica (p. 167)"
+                             /* «can draw a line of sight to the charging
+                                unit» (p. 120): chi carica di fianco o alle
+                                spalle non si vede, e non gli si spara */
+                             : armaT && fuoriArco(S, t, u) ? `${u.name} arriva da fuori dall'arco di vista: non gli si spara (p. 120)` : "",
+                           anyRange: !!ft.quickShot });
+  const scelte = (Array.isArray(r) ? r : (r.list || [])).filter(x => x && x.can !== false);
+  S.pending = {
+    kind:"reazione", charger: u.uid, target: t.uid, dich: d, ridiretta,
+    /* `charge.js` chiama «tira e tiene» `shoot`, l'arbitro e l'agente
+       `stand`: senza tradurre, chi sceglieva di sparare si ritrovava a
+       tenere la posizione e basta */
+    list: scelte.map(x => ({ id:"reazione", kind: x.id === "shoot" ? "stand" : x.id, uid: t.uid, nome: t.name,
+                             why: x.why || x.label || x.id, page: 120 })),
+  };
+  /* chi sta gia' fuggendo non sceglie niente: prima gli si offriva
+     «tiene la posizione», e il registro diceva che teneva un'unita'
+     in piena fuga */
+  /* Fuggire costa quanto il bordo e' vicino: chi esce dal tavolo conta
+     come distrutto e i suoi punti vanno all'avversario (p. 132). Nella
+     partita del seme 1 i Clanrats 2, a due passi dal loro bordo, sono
+     fuggiti all'ultimo turno «per salvare i punti» e ne hanno regalati
+     224: l'opzione non diceva che cosa rischiava. */
+  const rischio = rischioDiFuga(S, t, u);
+  for (const x of S.pending.list)
+    if (x.kind === "flee"){ x.why = `${x.why}; ${rischio.testo}`; x.fuori = rischio.p; }
+  if (t.fled)
+    S.pending.list = [{ id:"reazione", kind:"fleeing", uid: t.uid, nome: t.name,
+                        why: t.fugaDiReazione === chiave(S)
+                          ? "sta già fuggendo, ed è già fuggita da una carica in questa fase: resta dov'è"
+                          : `sta già fuggendo, e deve fuggire di nuovo (p. 120); ${rischio.testo}`,
+                        fuori: t.fugaDiReazione === chiave(S) ? 0 : rischio.p, page:120 }];
+  if (!S.pending.list.length)
+    S.pending.list = [{ id:"reazione", kind:"hold", uid: t.uid, nome: t.name,
+                        why:"tiene la posizione", page:120 }];
+  /* il Terrore: il bersaglio tira subito, e se fallisce deve fuggire
+     (p. 179). Chi non puo' fuggire non tira nemmeno. */
+  const pu = PS.psychOf(u, { joined: capiInFila(S, u) });
+  const terrore = PS.terrorCheck({ charger: pu, target: pt, chargerName: u.name,
+                                   canFlee: puo.can && !t.fled && !ingaggiata(S, t) });
+  if (terrore.must){
+    const res = testPsico(S, t, "terror", pt, terrore.why, 179);
+    if (!res.passed)
+      S.pending.list = [{ id:"reazione", kind:"flee", uid: t.uid, nome: t.name,
+                          why:`ha fallito il Terrore: deve fuggire (p. 179); ${rischio.testo}`,
+                          fuori: rischio.p, page:179 }];
+  }
+  return si(`carica dichiarata su ${t.name}`);
+}
 
 const GESTI = {
   /* «avanti» con un dissolvimento o un assalto in sospeso vuol dire
@@ -3348,6 +3482,9 @@ const GESTI = {
        l'arbitro faceva sempre prima che fosse una scelta */
     if (k === "insegui")
       return GESTI.insegui(S, S.pending.list.find(x => x.scelta !== "trattieni") || S.pending.list[0]);
+    /* «passo» davanti alla ridirezione vuol dire provare a travolgere:
+       e' quello che succede a chi non tenta il test (p. 129) */
+    if (k === "ridirigi") return GESTI.ridirigi(S, S.pending.list.find(x => x.scelta === "travolgi"));
     /* «passo» davanti agli Abominable Attacks vuol dire attaccare come sempre */
     if (k === "abominio") return sceltaAbominio(S, S.pending.list.find(x => x.scelta === "normali"));
     /* «passo» davanti a una sfida vuol dire raccoglierla: rifiutarla e'
@@ -3494,90 +3631,7 @@ const GESTI = {
     if (u.moved || u.charged) return no("si è già mossa in questo turno");
     if (u.radunata) return no("si è radunata in questo turno: non carica (p. 117)");
     if (inColonna(S, u)) return no("è in colonna di marcia: non carica (p. 101); prima va riordinata");
-    const { move } = movimento(S, u);
-    const tc = terrenoDiCarica(S, u, t);
-    const d = CH.declareCharge({
-      charger: { name: u.name, box: boxOf(u, S.units), move, swift: MV.swiftOf(u), loose: !!u.loose },
-      target:  { name: t.name, box: boxOf(t, S.units) },
-      pieces: S.terrain, worst: tc.eff.worstDie, slow: tc.lento,
-    });
-    if (!d || !d.can) return no(`carica impossibile: ${d ? d.why : "?"}`);
-    /* la Paura si tira prima di dichiarare (p. 168) */
-    const paura = pauraDi(S, u, t, "charge");
-    if (paura.already && !paura.passed) return no("ha già fallito la Paura in questo turno");
-    if (paura.must){
-      const pu = PS.psychOf(u, { joined: capiInFila(S, u) });
-      const res = testPsico(S, u, "fear", pu, paura.why, 168);
-      if (!res.auto) u.paura = { key: chiave(S), passed: res.passed };
-      if (!res.passed){
-        u.moved = { kind: "failedCharge", inches: 0 };
-        say(S, `${u.name} non carica ${t.name}: resta ferma, ed è una carica fallita (p. 168).`,
-            { army: u.army, page: 168 });
-        return si("la Paura la ferma");
-      }
-    }
-    say(S, `${u.name} dichiara la carica su ${t.name}: ${d.why}.`, { army: u.army, page: 119 });
-    /* la reazione tocca a chi la subisce, e viene prima del tiro */
-    /* Chi non puo' fuggire lo dice `psych.js`. Prima gli si passava un
-       `canFlee` che `reactions` non legge, e un reggimento Immune to
-       Psychology sceglieva la fuga come chiunque. */
-    const pt = PS.psychOf(t, { joined: capiDi(S, t) });
-    const puo = PS.canFleeReaction(pt);
-    /* «Cumbersome» e «Quick Shot» stanno sul profilo dell'arma e non
-       sull'unita', e nessuno le leggeva: il Warp Lightning Cannon
-       teneva e sparava in faccia ai Black Orc, che il libro non gli
-       lascia fare (p. 167). */
-    const armaT = CB.rangedWeapons(t)[0];
-    const ft = SH.weaponFlagsOf(armaT);
-    const r = CH.reactions({ dist: d.dist, chargerMove: move, shots: quantiTirano(S, t),
-                             noFlee: puo.can ? "" : puo.why, mustHold: puo.hold ? puo.why : "",
-                             fleeing: !!t.fled, engaged: ingaggiata(S, t),
-                             noShoot: ft.cumbersome && !ft.quickShot
-                               ? "l'arma è ingombrante: non si alza in faccia a chi carica (p. 167)"
-                               /* «can draw a line of sight to the charging
-                                  unit» (p. 120): chi carica di fianco o alle
-                                  spalle non si vede, e non gli si spara */
-                               : armaT && fuoriArco(S, t, u) ? `${u.name} arriva da fuori dall'arco di vista: non gli si spara (p. 120)` : "",
-                             anyRange: !!ft.quickShot });
-    const scelte = (Array.isArray(r) ? r : (r.list || [])).filter(x => x && x.can !== false);
-    S.pending = {
-      kind:"reazione", charger: u.uid, target: t.uid, dich: d,
-      /* `charge.js` chiama «tira e tiene» `shoot`, l'arbitro e l'agente
-         `stand`: senza tradurre, chi sceglieva di sparare si ritrovava a
-         tenere la posizione e basta */
-      list: scelte.map(x => ({ id:"reazione", kind: x.id === "shoot" ? "stand" : x.id, uid: t.uid, nome: t.name,
-                               why: x.why || x.label || x.id, page: 120 })),
-    };
-    /* chi sta gia' fuggendo non sceglie niente: prima gli si offriva
-       «tiene la posizione», e il registro diceva che teneva un'unita'
-       in piena fuga */
-    /* Fuggire costa quanto il bordo e' vicino: chi esce dal tavolo conta
-       come distrutto e i suoi punti vanno all'avversario (p. 132). Nella
-       partita del seme 1 i Clanrats 2, a due passi dal loro bordo, sono
-       fuggiti all'ultimo turno «per salvare i punti» e ne hanno regalati
-       224: l'opzione non diceva che cosa rischiava. */
-    const rischio = rischioDiFuga(S, t, u);
-    for (const x of S.pending.list)
-      if (x.kind === "flee"){ x.why = `${x.why}; ${rischio.testo}`; x.fuori = rischio.p; }
-    if (t.fled)
-      S.pending.list = [{ id:"reazione", kind:"fleeing", uid: t.uid, nome: t.name,
-                          why:"sta già fuggendo", page:120 }];
-    if (!S.pending.list.length)
-      S.pending.list = [{ id:"reazione", kind:"hold", uid: t.uid, nome: t.name,
-                          why:"tiene la posizione", page:120 }];
-    /* il Terrore: il bersaglio tira subito, e se fallisce deve fuggire
-       (p. 179). Chi non puo' fuggire non tira nemmeno. */
-    const pu = PS.psychOf(u, { joined: capiInFila(S, u) });
-    const terrore = PS.terrorCheck({ charger: pu, target: pt, chargerName: u.name,
-                                     canFlee: puo.can && !t.fled && !ingaggiata(S, t) });
-    if (terrore.must){
-      const res = testPsico(S, t, "terror", pt, terrore.why, 179);
-      if (!res.passed)
-        S.pending.list = [{ id:"reazione", kind:"flee", uid: t.uid, nome: t.name,
-                            why:`ha fallito il Terrore: deve fuggire (p. 179); ${rischio.testo}`,
-                            fuori: rischio.p, page:179 }];
-    }
-    return si(`carica dichiarata su ${t.name}`);
+    return dichiara(S, u, t);
   },
 
   reazione: (S, a) => {
@@ -3585,21 +3639,38 @@ const GESTI = {
     if (!p || p.kind !== "reazione") return no("nessuna carica da subire");
     const u = byUid(S, p.charger), t = byUid(S, p.target);
     S.pending = null;
-    if (a.kind === "flee"){
+    /* «Units already fleeing must Flee when charged» (p. 120): chi sta
+       gia' fuggendo non sceglie, ma si muove. Prima restava dov'era, e la
+       carica lo raggiungeva o no da fermo. Una volta per fase, pero': al
+       tavolo le reazioni si dichiarano tutte insieme dopo le cariche, e
+       chi e' caricato da due fugge una volta sola, lontano dal piu'
+       grosso. L'arbitro dichiara e risolve una carica alla volta, e chi e'
+       appena fuggito davanti alla prima, caricato dalla seconda, resta
+       dove la prima l'ha mandato. */
+    const ancora = a.kind === "fleeing" && t.fugaDiReazione !== chiave(S);
+    if (a.kind === "fleeing" && !ancora)
+      say(S, `${t.name} è già fuggita davanti a un'altra carica in questa fase: la carica la insegue dove è arrivata.`,
+          { army: t.army, page: 120 });
+    if (a.kind === "flee" || ancora){
       const { dadi, via, testo } = tiroDiFuga(t);
-      say(S, `${t.name} reagisce fuggendo: ${testo} = ${via}″ lontano da ${u.name}.`,
+      say(S, ancora
+            ? `${t.name} sta già fuggendo, e caricata fugge di nuovo: ${testo} = ${via}″ lontano da ${u.name} (p. 120).`
+            : `${t.name} reagisce fuggendo: ${testo} = ${via}″ lontano da ${u.name}.`,
           { dice: dadi, army: t.army, page: 120,
             x: xFuga(t, dadi, via, { da: u, perche: `reazione alla carica di ${u.name} (p. 120)` }) });
       fuggi(S, t, u, via);
-      /* La carica non finisce qui: chi caricava tira lo stesso, e o
-         raggiunge chi fugge o fa la carica fallita (p. 121). Prima si
-         tornava subito, e chi aveva dichiarato restava libero di
-         marciare altrove o di dichiarare di nuovo sullo stesso bersaglio. */
-      if (u.dead || !onBoard(u)) return si("fuga davanti alla carica");
-      return si(muoviCarica(S, u, t, p.dich));
+      t.fugaDiReazione = chiave(S);
     }
-    if (a.kind === "fleeing"){
-      say(S, `${t.name} sta già fuggendo: non reagisce, e la carica la insegue.`, { army: t.army, page: 120 });
+    if (a.kind === "flee" || a.kind === "fleeing"){
+      /* La carica non finisce qui: chi caricava tira lo stesso, e o
+         raggiunge chi fugge e lo travolge, o avanza di tutta la portata
+         (p. 129). Prima si tornava subito, e chi aveva dichiarato restava
+         libero di marciare altrove o di dichiarare di nuovo sullo stesso
+         bersaglio. Oppure ridirige la carica, se c'e' su chi: lo decide
+         chi carica, e si chiede a lui. */
+      if (u.dead || !onBoard(u)) return si("fuga davanti alla carica");
+      if (!p.ridiretta && chiediRidirezione(S, u, t, p.dich))
+        return si(`${t.name} è fuggita: ${u.name} può ridirigere la carica`);
       return si(muoviCarica(S, u, t, p.dich));
     }
     if (a.kind === "stand"){
@@ -3614,6 +3685,8 @@ const GESTI = {
     if (u.dead || !onBoard(u)) return si("chi caricava non c'è più");
     return si(muoviCarica(S, u, t, p.dich));
   },
+
+  ridirigi: (S, a) => sceltaRidirezione(S, a),
 
   avanza: (S, a) => mossa(S, a, false),
   accosta: (S, a) => a.fino == null ? no("accosta vuole di quanto: il campo «fino»") : mossa(S, a, false),
@@ -4310,6 +4383,75 @@ function xCarica(u, t, { dadi, spec, out, serve, posto, tc, scappato, e, ok }){
            via: scartati(dadi, out.kept),
            piu: [{ t: "Movimento", v: out.move }], vs: { v: serve, op: ">=", t: "pollici" }, f, e, ok };
 }
+/* ---- la ridirezione (p. 129) ----
+   Il bersaglio e' fuggito: chi carica puo' provare a travolgerlo, o
+   ridirigere la carica su un altro nemico che avrebbe potuto caricare,
+   passando prima un test di Comando. Se il test fallisce «the unit must
+   attempt to run down the fleeing unit». Torna vero se c'e' qualcosa da
+   chiedere, e lascia la domanda in `S.pending`.
+
+   Le scelte stanno in ordine di consiglio, come quelle dell'inseguimento,
+   e l'euristica prende la prima: si ridirige quando prendere il
+   fuggiasco e' meno probabile della carica nuova con il test davanti, e
+   la carica nuova non e' uno scontro che si perde. */
+function chiediRidirezione(S, u, t, d){
+  const alt = caricheDi(S, u, { escludi: t.uid });
+  if (!alt.length) return false;
+  const pLd = passaIl(ldOf(S, u));
+  const { move } = movimento(S, u);
+  const dist = t.dead ? null : distanza(S, u, t);
+  const need = dist == null ? null : Math.max(0, r1(dist - move));
+  const prende = need == null ? 0 : CH.chargeChance(need, MV.swiftOf(u), !!d.worst);
+  const travolgi = {
+    id:"ridirigi", uid: u.uid, nome: u.name, scelta: "travolgi", target: t.uid, contro: t.name,
+    chance: Math.round(prende * 100) / 100, page: 129,
+    why: dist == null ? `${t.name} è già fuori dal tavolo: chi carica avanza di tutta la portata`
+      : `la insegue: è a ${r1(dist)}″, la prende il ${Math.round(prende * 100)}% e la travolge; ` +
+        "se non la prende avanza di tutta la portata, e non è una carica fallita",
+  };
+  const nuove = alt.map(c => ({
+    id:"ridirigi", uid: u.uid, nome: u.name, scelta: "ridirigi", target: c.target, contro: c.contro,
+    chance: Math.round(pLd * c.chance * 100) / 100, dist: c.dist, lato: c.lato, esito: c.esito, page: 129,
+    why: `ridirige su ${c.contro}: prima un test di Comando, che passa il ${Math.round(pLd * 100)}% ` +
+         `(se fallisce deve provare a travolgere chi fugge), poi ${c.why}; ` +
+         `${c.contro} non ha il tempo di tirare: tiene o fugge`,
+  }));
+  nuove.sort((a, b) => b.chance - a.chance);
+  const meglio = nuove[0];
+  const prima = meglio.chance > prende && meglio.esito >= 0;
+  S.pending = { kind: "ridirigi", charger: u.uid, fuggito: t.uid, dich: d,
+                list: prima ? [meglio, travolgi, ...nuove.slice(1)] : [travolgi, ...nuove] };
+  return true;
+}
+
+function sceltaRidirezione(S, a){
+  const p = S.pending;
+  if (!p || p.kind !== "ridirigi") return no("non c'è nessuna carica da ridirigere");
+  const x = a && p.list.find(y => y.scelta === a.scelta && (y.target ?? null) === (a.target ?? null));
+  if (!x) return no("questa scelta non c'è: " + p.list.map(y => `${y.scelta} ${y.contro}`).join(", "));
+  const u = byUid(S, p.charger), t = byUid(S, p.fuggito);
+  S.pending = null;
+  if (x.scelta === "travolgi") return si(muoviCarica(S, u, t, p.dich));
+  const n = byUid(S, x.target);
+  const c = comandoConWarband(S, u);
+  const dadi = roll(2);
+  const res = PS.psychTest({ kind: "", ld: c.ld, dice: dadi, p: {} });
+  say(S, `${u.name}, test per ridirigere la carica su ${n.name}: ${res.text}.`, { dice: dadi, army: u.army, page: 129,
+      x: { k: "ridirezione", u: u.name, uid: u.uid, tot: res.total, vs: { v: res.target, op: "<=", t: "Comando" },
+           f: [{ t: `${t.name} è fuggita: per caricare un altro si tira il Comando (p. 129)`, f: "regola" },
+               ...(c.why ? [{ t: c.why, f: "regola" }] : []),
+               ...(res.insane ? [{ t: "doppio uno: passa sempre", f: "dadi" }] : [])],
+           e: res.passed ? `ridirige su ${n.name}` : "deve provare a travolgere chi fugge", ok: res.passed } });
+  if (!res.passed){
+    say(S, `${u.name} non riesce a cambiare bersaglio: deve provare a travolgere ${t.name} (p. 129).`,
+        { army: u.army, page: 129 });
+    return si(muoviCarica(S, u, t, p.dich));
+  }
+  say(S, `${u.name} lascia andare ${t.name}, che fugge in salvo, e ridirige la carica su ${n.name} (p. 129).`,
+      { army: u.army, page: 129 });
+  return dichiara(S, u, n, { ridiretta: true });
+}
+
 function muoviCarica(S, u, t, d){
   /* Il terreno della carica (p. 128): il dado si rovescia, e il
      Movimento con il pollice in meno sta gia' in `d.move`, perche'
@@ -4323,7 +4465,6 @@ function muoviCarica(S, u, t, d){
   /* il bersaglio puo' essere scappato: si misura adesso, non alla
      dichiarazione (p. 121) */
   const scappato = !!t.fled;
-  if (scappato) limite(S, "ridirezione");
   const dist = scappato ? distanza(S, u, t) : d.dist;
   /* `d.move` e' gia' scalato del pollice del terreno (`chargeBands`), e
      `chargeOutcome` lo scala da se': gli si passa il Movimento del
@@ -4352,6 +4493,24 @@ function muoviCarica(S, u, t, d){
   /* chi e' fuggito fuori dal tavolo non si raggiunge piu' */
   const uscito = scappato && !!t.dead;
   const arriva = out.made && !uscito && !(posto && posto.pieno) && (scappato || posto);
+  if (!arriva && scappato){
+    /* «If the charging unit does not make contact with the fleeing unit,
+       it moves forward its full charge range. It has not made a failed
+       charge – the charge target ran away» (p. 129). Prima era la carica
+       fallita di p. 121, che avanza del solo dado: un Saurus con
+       Movimento 4 e un 5 faceva 5″ invece di 9″. La strada e' quella
+       verso dove il fuggiasco e' arrivato, e si ferma a un pollice da
+       chiunque come ogni altra mossa. */
+    const p = muoviVerso(S, u, t, out.reach, { unPollice: true });
+    u.moved = { kind:"charge", inches: p.pollici, aVuoto: true };
+    const perche = uscito ? `${t.name} è già fuori dal tavolo` : `ne servivano ${serve}`;
+    say(S, `${u.name} carica ${t.name} che fugge: ${dadi.join(", ")} → ${out.reach}″, ${perche}. Non la raggiunge, ` +
+           `e avanza di tutta la portata, ${p.pollici}″: non è una carica fallita, il bersaglio è scappato (p. 129).`,
+        { dice: dadi, army: u.army, page: 129,
+          x: xCarica(u, t, { dadi, spec, out, serve, posto, tc, scappato, ok: false,
+                             e: `non la raggiunge (${perche}): avanza di tutta la portata, ${p.pollici}″` }) });
+    return "carica a vuoto";
+  }
   if (!arriva){
     /* la carica fallita muove comunque di quello che ha tirato (p. 121),
        e si ferma dove si fermerebbe chiunque. Di quello che ha TIRATO:
@@ -4363,8 +4522,7 @@ function muoviCarica(S, u, t, d){
        Skink. */
     const p = muoviVerso(S, u, t, Math.min(out.total, Math.max(0, dist)), { unPollice: true });
     u.moved = { kind:"failedCharge", inches: p.pollici };
-    const perche = uscito ? `ma ${t.name} è già fuori dal tavolo`
-      : posto && posto.pieno && out.made
+    const perche = posto && posto.pieno && out.made
       ? `arriverebbe, ma sulla faccia di ${t.name} non c'è posto`
       : `ne servivano ${serve}${posto && posto.extra ? ` (${r1(posto.extra)} per scorrere lungo la faccia)` : ""}`;
     say(S, `${u.name} carica ${t.name}: ${dadi.join(", ")} → ${out.reach}″, ${perche}. Non arriva, ` +
@@ -4588,6 +4746,20 @@ function tiroDInseguimento(w){
    probabilita' il tiro di fuga ci arriva: la stessa strada di `fuggi`,
    dritta lontano da chi carica e girata di spalle, senza le unita' che
    la allungherebbero. */
+/* Tutte le facce del tiro di fuga, come `tiroDiFuga` le tira: 2D6, o
+   3D6 con Swiftstride, piu' i bonus di fuga, al minimo 1. Coppie
+   [pollici, probabilita']. */
+function facceDiFuga(u){
+  const n = MV.swiftOf(u) ? 3 : 2, mod = CB.fleeBonusOf(u).mod;
+  let dist = [1];
+  for (let k = 0; k < n; k++){
+    const nuova = new Array(dist.length + 6).fill(0);
+    dist.forEach((q, s) => { for (let f = 1; f <= 6; f++) nuova[s + f] += q / 6; });
+    dist = nuova;
+  }
+  return dist.map((q, s) => [Math.max(1, s + mod), q]).filter(([, q]) => q > 0);
+}
+
 export function rischioDiFuga(S, u, da){
   const dx = u.x - da.x, dy = u.y - da.y;
   const len = Math.hypot(dx, dy) || 1;
@@ -4597,15 +4769,7 @@ export function rischioDiFuga(S, u, da){
   for (let p = 0; p <= 40 && soglia == null; p += 0.25)
     if (!dentroTavolo(S, boxCorners({ ...box, x: u.x + ux * p * MM, y: u.y + uy * p * MM, rot }))) soglia = p;
   if (soglia == null) return { p: 0, pollici: null, testo: "fuggendo resta sul tavolo" };
-  /* 2D6, o 3D6 con Swiftstride, piu' i bonus di fuga: tutte le facce */
-  const n = MV.swiftOf(u) ? 3 : 2, mod = CB.fleeBonusOf(u).mod;
-  let dist = [1];
-  for (let k = 0; k < n; k++){
-    const nuova = new Array(dist.length + 6).fill(0);
-    dist.forEach((q, s) => { for (let f = 1; f <= 6; f++) nuova[s + f] += q / 6; });
-    dist = nuova;
-  }
-  const p = dist.reduce((t, q, s) => t + (s + mod >= soglia ? q : 0), 0);
+  const p = facceDiFuga(u).reduce((t, [f, q]) => t + (f >= soglia ? q : 0), 0);
   const pct = Math.round(p * 100);
   return { p, pollici: soglia,
            testo: pct <= 0 ? `il bordo è a ${r1(soglia)}″: fuggendo resta sul tavolo`
@@ -4650,6 +4814,14 @@ function fuggi(S, u, da, pollici){
 /* ---- il tiro ---- */
 /* Ha mosso, per il tiro (p. 138): stare fermi no, radunarsi si' (p. 117). */
 const haMosso = u => (!!u.moved && u.moved.kind !== "still") || !!u.radunata;
+/* Ha caricato, per il tiro (p. 137): anche chi ha fatto la carica
+   fallita, che e' una carica dichiarata e mossa verso il bersaglio
+   (p. 121) — o ferma, se e' stata la Paura (p. 168, «is considered to
+   have made a failed charge») — e chi non ha raggiunto il bersaglio
+   fuggito (p. 129). Prima contava solo chi era arrivato a contatto, e
+   gli Skink Skirmishers 3 della prima sfida di Michele hanno caricato a
+   vuoto e poi tirato. */
+const haCaricato = u => !!u.charged || (!!u.moved && (u.moved.kind === "charge" || u.moved.kind === "failedCharge"));
 
 /* La riforma gratis di chi si raduna (p. 117): sul centro, verso il nemico
    piu' vicino che non fugge, con il fronte che ha. Se girata non ci sta —

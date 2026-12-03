@@ -62,6 +62,7 @@ export const TIPI = {
   risultato:    { i: "⚖", t: "Risultato del combattimento" },
   inseguimento: { i: "»", t: "Inseguimento" },
   trattenuta:   { i: "‖", t: "Test per trattenersi" },
+  ridirezione:  { i: "↪", t: "Ridirige la carica" },
   lancio:       { i: "✦", t: "Lancio" },
   dissolvi:     { i: "✧", t: "Dissolvimento" },
   fiasco:       { i: "✹", t: "Fiasco" },

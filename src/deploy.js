@@ -2371,7 +2371,9 @@ export function shootPlanFor(u){
   const lay = layoutOf(u);
   const mv = MV.movedFrom(u);
   const move = MV.moveOf(u);
-  const charged = !!(u.moved && u.moved.kind === "charge") || !!u.charged;
+  /* la carica fallita e' una carica (p. 121), e chi ha caricato non tira
+     (p. 137): prima qui contava solo chi era arrivato */
+  const charged = !!(u.moved && (u.moved.kind === "charge" || u.moved.kind === "failedCharge")) || !!u.charged;
   /* La marcia non e' un campo: e' l'ancora di movimento della Tappa 2
      che dice di essere andati oltre il Movimento di profilo. Senza M
      non si dichiara niente, come sempre.

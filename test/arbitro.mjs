@@ -663,8 +663,146 @@ console.log('\nla carica su chi è fuggito (p. 121)');
   D.setSource(() => 0);                                  // tutti uno
   const y0 = s2.y;
   IN.muoviCarica(G2, s2, w2, d2);
-  ok('chi non la raggiunge fa la carica fallita, e si muove', !w2.dead && s2.y < y0 &&
-     s2.moved.kind === 'failedCharge');
+  /* «If the charging unit does not make contact with the fleeing unit,
+     it moves forward its full charge range. It has not made a failed
+     charge – the charge target ran away» (p. 129). Prima avanzava del
+     solo dado, come la carica fallita di p. 121. Movimento 4, un 1: 5″. */
+  ok('chi non la raggiunge avanza di tutta la portata, Movimento compreso (p. 129)',
+     !w2.dead && Math.abs((y0 - s2.y) / MM - 5) < 0.15);
+  ok('e non è una carica fallita: il bersaglio è scappato', s2.moved.kind === 'charge' &&
+     G2.log.some(r => /non è una carica fallita/.test(r.text)));
+  D.setSource(D.seeded(1));
+}
+
+console.log('\nchi ha caricato non tira, anche se la carica è fallita (p. 137)');
+{
+  /* «A unit cannot shoot if it charged … during the preceding Movement
+     phase» (p. 137), e la carica fallita è una carica: dichiarata, e
+     mossa verso il bersaglio (p. 121). Gli Skink Skirmishers 3 della
+     prima sfida di Michele hanno caricato a vuoto e poi tirato. */
+  const G = nuova();
+  const sk = metti(G, uid(G, 3), 600, 600);
+  const en = metti(G, uid(G, 505), 600, 300);
+  G.casella = casella('cariche'); G.army = 'A';
+  D.setSource(() => 0);                                  // tutti uno
+  const r = AR.apply(G, { id:'carica', uid: sk.uid, target: en.uid });
+  ok('la carica si dichiara', r.ok);
+  AR.apply(G, AR.options(G).list.find(x => x.kind === 'hold') || AR.options(G).list[0]);
+  ok('e fallisce', sk.moved && sk.moved.kind === 'failedCharge');
+  G.casella = casella('tiro');
+  ok('chi ha fatto la carica fallita non ha tiri da fare',
+     !AR.options(G).list.some(x => x.uid === sk.uid));
+  D.setSource(D.seeded(1));
+}
+
+console.log('\nchi fugge, caricato, fugge di nuovo (p. 120)');
+{
+  /* «Units already fleeing must Flee when charged» (p. 120). Prima chi
+     stava già fuggendo restava dov'era, e la carica lo raggiungeva o no
+     da fermo. */
+  const G = nuova();
+  const sv = metti(G, uid(G, 1), 600, 600);
+  const wb = metti(G, uid(G, 501), 600, 430);
+  G.casella = casella('cariche'); G.army = 'A';
+  const ferma = AR.options(G).list.find(x => x.id === 'carica' && x.target === wb.uid);
+  wb.fled = true;
+  const scappa = AR.options(G).list.find(x => x.id === 'carica' && x.target === wb.uid);
+  ok('l opzione sa che chi fugge scapperà ancora: arriva meno spesso, e lo dice',
+     ferma && scappa && scappa.chance < ferma.chance && /fugge di nuovo prima del tiro/.test(scappa.why));
+  AR.apply(G, { id:'carica', uid: sv.uid, target: wb.uid });
+  const y0 = wb.y;
+  D.setSource(() => 2);                                  // tutti tre
+  AR.apply(G, AR.options(G).list.find(x => x.kind === 'fleeing'));
+  ok('si allontana di nuovo da chi carica', wb.y < y0 - 5 * MM);
+  ok('e il registro dice che fugge ancora', G.log.some(r => /fugge di nuovo/.test(r.text)));
+
+  /* ma non due volte nella stessa fase: chi è appena fuggito davanti a
+     una carica, caricato da un'altra, non si rimuove — al tavolo le
+     reazioni si dichiarano tutte insieme, e la fuga è una (p. 120) */
+  const G2 = nuova();
+  const a1 = metti(G2, uid(G2, 1), 520, 600);
+  const a2 = metti(G2, uid(G2, 6), 700, 600);
+  const w2 = metti(G2, uid(G2, 501), 600, 420);
+  G2.casella = casella('cariche'); G2.army = 'A';
+  AR.apply(G2, { id:'carica', uid: a1.uid, target: w2.uid });
+  D.setSource(() => 5);                                  // fugge di 12″, e la carica non la prende
+  AR.apply(G2, AR.options(G2).list.find(x => x.kind === 'flee'));
+  ok('la prima carica non la raggiunge', !w2.dead && !G2.pending);
+  /* la seconda parte da vicino a dove è arrivata */
+  metti(G2, a2, w2.x, w2.y + 200, 0);
+  const r2 = AR.apply(G2, { id:'carica', uid: a2.uid, target: w2.uid });
+  const x1 = w2.x, y1 = w2.y;
+  ok('la seconda carica si dichiara, e chi fugge non sceglie', r2.ok &&
+     G2.pending && G2.pending.list.length === 1 && G2.pending.list[0].kind === 'fleeing');
+  AR.apply(G2, G2.pending.list[0]);
+  ok('fuggita una volta in questa fase, non fugge di nuovo', !G2.log.some(r => /fugge di nuovo/.test(r.text)));
+  D.setSource(D.seeded(1));
+}
+
+console.log('\nridirigere la carica (p. 129)');
+{
+  /* «Once the charge target has completed its flee move, the charging
+     unit may attempt to redirect its charge if there is an eligible
+     alternative charge target» (p. 129): un test di Comando, e se passa
+     si dichiara subito la carica nuova, a cui si reagisce solo tenendo o
+     fuggendo. */
+  const prepara = () => {
+    const G = nuova();
+    const sv = metti(G, uid(G, 1), 600, 620);
+    const wb = metti(G, uid(G, 501), 600, 430);
+    const al = metti(G, uid(G, 504), 780, 450);
+    G.casella = casella('cariche'); G.army = 'A';
+    AR.apply(G, { id:'carica', uid: sv.uid, target: wb.uid });
+    D.setSource(() => 5);                                // fugge di 12″
+    AR.apply(G, AR.options(G).list.find(x => x.kind === 'flee'));
+    return { G, sv, wb, al };
+  };
+  const { G, sv, wb, al } = prepara();
+  const o = AR.options(G);
+  ok('dopo la fuga tocca a chi carica: travolgere o ridirigere', G.pending && G.pending.kind === 'ridirigi' &&
+     o.player === 'A' && o.list.some(x => x.scelta === 'travolgi' && x.target === wb.uid) &&
+     o.list.some(x => x.scelta === 'ridirigi' && x.target === al.uid));
+  ok('ogni scelta ha la sua probabilità', o.list.every(x => x.chance >= 0 && x.chance <= 1));
+  D.setSource(() => 0);                                  // il test di Comando passa
+  AR.apply(G, o.list.find(x => x.scelta === 'ridirigi' && x.target === al.uid));
+  ok('passato il Comando, la carica nuova è dichiarata', G.pending && G.pending.kind === 'reazione' &&
+     G.pending.target === al.uid && G.log.some(r => /ridirige la carica/.test(r.text)));
+  ok('e il bersaglio nuovo non ha tempo di tirare: tiene o fugge',
+     G.pending.list.every(x => x.kind === 'hold' || x.kind === 'flee'));
+  ok('chi fuggiva va in salvo', !wb.dead);
+  D.setSource(() => 5);
+  AR.apply(G, G.pending.list.find(x => x.kind === 'hold'));
+  ok('e la carica nuova si tira', sv.charged && sv.charged.uid === al.uid);
+
+  const p2 = prepara();
+  D.setSource(() => 5);                                  // il test di Comando fallisce
+  AR.apply(p2.G, AR.options(p2.G).list.find(x => x.scelta === 'ridirigi'));
+  ok('fallito il Comando, prova a travolgere chi fugge', p2.sv.moved && p2.sv.moved.kind === 'charge' &&
+     !p2.sv.charged && p2.G.log.some(r => /deve provare a travolgere/.test(r.text)));
+
+  /* chi fugge dalla carica ridiretta non la fa ridirigere di nuovo */
+  const p3 = prepara();
+  D.setSource(() => 0);
+  AR.apply(p3.G, AR.options(p3.G).list.find(x => x.scelta === 'ridirigi'));
+  D.setSource(() => 5);
+  AR.apply(p3.G, p3.G.pending.list.find(x => x.kind === 'flee'));
+  ok('se fugge anche lui, la carica non si ridirige più', !p3.G.pending && p3.sv.moved);
+
+  /* «passo» vuol dire provare a travolgere */
+  const p4 = prepara();
+  D.setSource(() => 0);
+  AR.apply(p4.G, { id:'avanti' });
+  ok('«passo» è provare a travolgere', !p4.G.pending && p4.sv.moved && p4.sv.moved.kind === 'charge');
+
+  /* senza nessun altro da caricare non c'è niente da chiedere */
+  const G5 = nuova();
+  const s5 = metti(G5, uid(G5, 1), 600, 620);
+  const w5 = metti(G5, uid(G5, 501), 600, 430);
+  G5.casella = casella('cariche'); G5.army = 'A';
+  AR.apply(G5, { id:'carica', uid: s5.uid, target: w5.uid });
+  D.setSource(() => 5);
+  AR.apply(G5, AR.options(G5).list.find(x => x.kind === 'flee'));
+  ok('senza un bersaglio alternativo la carica si tira subito', !G5.pending && s5.moved);
   D.setSource(D.seeded(1));
 }
 

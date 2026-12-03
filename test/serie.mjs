@@ -59,9 +59,17 @@ console.log('\nla stessa lista contro se stessa, con l estro');
 {
   /* Qui i piani cambiano, e le partite no: sono tutte diverse. La prova
      e' larga apposta — con quaranta partite si vede solo un'asimmetria
-     grossa — ma una grossa e' proprio quella che non deve passare. */
-  const tutte = await SE.giocaSerie({ AR, AG, D, liste: { x: L, y: L }, nomi, scenario: 'bm-guado',
-                                      partite: 20, seme: 101, specchio: true, agente: euristica(true) });
+     grossa — ma una grossa e' proprio quella che non deve passare.
+
+     Ottanta, non quaranta: con il solo seme 101 chi stava in basso ne
+     vinceva 15 su 40, gia' sul bordo dell'intervallo, e la carica che si
+     ridirige (p. 129) lo ha portato a 13 su 39 — e la prova rossa —
+     senza nessuna asimmetria vera. Sui semi 101, 201, 301 e 401 insieme
+     chi sta in basso vinceva 79 su 160 prima e 76 su 159 dopo. */
+  const tutte = [];
+  for (const seme of [101, 201])
+    tutte.push(...await SE.giocaSerie({ AR, AG, D, liste: { x: L, y: L }, nomi, scenario: 'bm-guado',
+                                        partite: 20, seme, specchio: true, agente: euristica(true) }));
   const a = SE.analizza(tutte);
   const decise = a.n - a.pareggi;
   ok(`chi sta in basso non vince di più per il solo lato (${a.bassoVince.k} su ${decise}, 95%: ${Math.round(100 * a.bassoVince.w.lo)}–${Math.round(100 * a.bassoVince.w.hi)}%)`,
