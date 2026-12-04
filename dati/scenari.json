@@ -364,5 +364,78 @@
         "rot": 0
       }
     ]
+  },
+  {
+    "id": "sxbarriera-carnosauro",
+    "label": "La Barriera del Carnosauro",
+    "table": [
+      48,
+      36
+    ],
+    "gap": 8,
+    "deploy": "pitched battle",
+    "desc": "Il 2 contro 1 del 04/12/2026: Tommaso + Kevin contro «Michele 1». Michele (Esercito A) schiera in basso, dietro una fila di rupi invalicabili e due boschi che si attraversano soli; Tommaso e Kevin (Esercito B) in alto. I due tesori stanno dalla loro parte, a metà strada: chi li tiene a fine turno prende 20 punti (Battle March, cinque round, i Tesori dell'Entroterra fissati dall'inizio, p. 41). Le rupi sono le tre «piramidi»: al tavolo vanno bene rocce o rovine alte, dichiarate impassabili prima di cominciare (p. 271). Nelle prove (96 partite su semi nuovi) Tommaso e Kevin vincono il 40%, contro il 3% sul tavolo di Xhotl, e il Carnosauro cade 2 volte su 96.",
+    "terrain": [
+      {
+        "kind": "pyramid",
+        "x": 4,
+        "y": 21,
+        "w": 8,
+        "h": 4,
+        "rot": 0
+      },
+      {
+        "kind": "wood",
+        "x": 12,
+        "y": 21,
+        "w": 8,
+        "h": 4,
+        "rot": 0
+      },
+      {
+        "kind": "pyramid",
+        "x": 24,
+        "y": 21,
+        "w": 16,
+        "h": 4,
+        "rot": 0
+      },
+      {
+        "kind": "wood",
+        "x": 36,
+        "y": 21,
+        "w": 8,
+        "h": 4,
+        "rot": 0
+      },
+      {
+        "kind": "pyramid",
+        "x": 44,
+        "y": 21,
+        "w": 8,
+        "h": 4,
+        "rot": 0
+      },
+      {
+        "kind": "treasure",
+        "x": 10,
+        "y": 14,
+        "w": 1.575,
+        "h": 1.575,
+        "rot": 0
+      },
+      {
+        "kind": "treasure",
+        "x": 38,
+        "y": 14,
+        "w": 1.575,
+        "h": 1.575,
+        "rot": 0
+      }
+    ],
+    "formato": "bm",
+    "chaos": [
+      "tesori"
+    ]
   }
 ]
