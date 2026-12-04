@@ -22602,7 +22602,7 @@
       "forceName": "Open War",
       "limit": 1500
     },
-    "points": 1025,
+    "points": 1027,
     "external": false,
     "imported": "2026-11-25T11:39:46.840Z",
     "units": [
@@ -22615,7 +22615,7 @@
         "baseH": 100,
         "frontage": 1,
         "loose": false,
-        "pts": 310,
+        "pts": 312,
         "us": 0,
         "troop": "Behemoth (character)",
         "unitSize": "1",
@@ -22759,7 +22759,7 @@
         "maxRange": 0,
         "slot": "Characters",
         "faction": "Lizardmen - Renegades v2",
-        "armour": 3,
+        "armour": 2,
         "ward": 0,
         "regen": 0,
         "catId": "cmttwt5q1icif",
@@ -22871,14 +22871,15 @@
             }
           ],
           "maxRange": 0,
-          "armour": 3,
+          "armour": 2,
           "ward": 0,
           "us": 4,
           "models": 1
         },
         "mountId": "carnosaur",
         "mountFromFile": true,
-        "mountPts": 0
+        "mountPts": 0,
+        "shield": true
       },
       {
         "name": "Skink Priest",

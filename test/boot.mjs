@@ -1977,8 +1977,12 @@ console.log('\ndue contro uno: il matchup e il laboratorio');
   setField('#le-duo-x', tom.id); await settle(150);
   setField('#le-duo-x2', kev.id); await settle(150);
   setField('#le-duo-y', mic.id); await settle(150);
-  ok('e i punti delle due parti', /1037 punti/.test(doc.querySelector('#laboratorio').textContent) &&
-     /1025 punti/.test(doc.querySelector('#laboratorio').textContent));
+  /* i punti dalle liste, non scritti qui: sono liste vere della
+     collezione, e cambiano quando cambia la lista (lo scudo dell'Oldblood) */
+  const punti = l => (l.units || []).reduce((s, u) => s + (+u.pts || 0), 0);
+  const testoLab = doc.querySelector('#laboratorio').textContent;
+  ok('e i punti delle due parti', testoLab.includes(`${punti(tom) + punti(kev)} punti`) &&
+     testoLab.includes(`${punti(mic)} punti`));
   window.localStorage.removeItem('tow-lab-esp');
   ok('nessun errore nel due contro uno', errors.length === 0);
 
