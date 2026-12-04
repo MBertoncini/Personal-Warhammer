@@ -301,7 +301,12 @@
     { "id": "beamOfChotec", "name": "Beam of Chotec", "regola": "Solar Engine", "potere": 2, "type": "missile", "cv": 9, "range": 24,
       "libro": "Legends: Lizardmen", "pdfPage": 15,
       "effetto": { "colpi": { "dadi": "3D3", "S": 5, "AP": 2, "flaming": true } },
-      "testo": "3D3 colpi a Forza 5, perforazione 2, infuocati" }
+      "testo": "3D3 colpi a Forza 5, perforazione 2, infuocati" },
+    { "id": "burningAlignment", "name": "Burning Alignment", "regola": "Engine Of The Gods", "potere": 2, "type": "missile", "cv": 8, "range": 15,
+      "libro": "Legends: Lizardmen", "pdfPage": 14,
+      "nota": "Il profilo (dardo magico, 8+, 15″, 2D6 colpi a Forza 4 senza perforazione, infuocati) è quello del Legends, che dà Potere 3; il Potere 2 è quello del testo che porta la lista Renegades («available to this model at Power Level 2»), e si gioca la lista",
+      "effetto": { "colpi": { "dadi": "2D6", "S": 4, "AP": 0, "flaming": true } },
+      "testo": "2D6 colpi a Forza 4, infuocati" }
   ],
   "notaMaghi": "I maghi che le liste salvate schierano, letti sulla loro scheda del libro: il Livello di base e i domini fra cui si sceglie. Il file di New Recruit non porta ne' l'uno ne' l'altro, e spesso nemmeno la regola «Lore of …». Il Livello comprato come opzione (`opzione`) il file non lo dice: quando la scheda di preparazione non lo scrive vale quello di base, e l'arbitro lo dichiara. Le pagine sono quelle stampate, che in questi libri coincidono con l'indice di PyMuPDF.",
   "maghi": [

@@ -310,6 +310,15 @@ export const RULEBOOK = [
     what:"le ferite d'urto perforano di 2",
     on: f => { f.impactAP = Math.max(f.impactAP || 0, 2); } },
 
+  /* Great Horns, sull'Ancient Stegadon del catalogo Renegades: «each
+     Impact Hits attack by this model resolves with Armour Piercing
+     characteristic -3». Come le Scythed Wheels, ma di tre. Prima stava
+     nel file d'esercito con un «va corretta a mano»: l'urto dello
+     Stegadonte perforava di zero. */
+  { id:"greatHorns", re:/^great horns/i,
+    what:"le ferite d'urto perforano di 3",
+    on: f => { f.impactAP = Math.max(f.impactAP || 0, 3); } },
+
   /* Non fa niente qui perche' e' gia' stata fatta: il valore d'armatura
      che arriva dal file la contiene. Sta in elenco lo stesso, altrimenti
      comparirebbe fra le regole che l'app non conosce. */
@@ -335,11 +344,18 @@ export const ELSEWHERE = [
     why:"conta contro chi ha regole sugli attacchi magici: nessuna, nel conto di un assalto" },
   { re:/^(skirmish|loose formation|open order|close order)/i, why:"e' una formazione: cambia la sagoma sul tavolo, non i dadi" },
   /* la fanteria pesante non perde i ranghi preso di fianco o alle spalle
-     da chi ha Forza d'Unita' sotto dieci (p. 101): e' un'eccezione al
-     disordine del fianco, che il conto dell'assalto non fa ancora */
+     da chi ha Forza d'Unita' sotto dieci (p. 101): l'arbitro non la
+     scompagina, e il conto dell'assalto del pannello non la tocca */
   { re:/^steady in the ranks/i,
-    why:"riguarda i ranghi persi presi di fianco o alle spalle, che il conto dell'assalto non toglie ancora: decidilo al tavolo" },
-  { re:/^(fly|swiftstride|fast cavalry|move through cover|aquatic|scout|vanguard|ambush|swim)/i,
+    why:"fanteria pesante in ordine chiuso: presa di fianco o alle spalle da chi ha Forza d'Unità sotto 10 non è scompaginata (p. 190; il disordine è a p. 101). L'arbitro lo fa; al pannello decidetelo voi" },
+  { re:/^vanguard/i,
+    why:"finito lo schieramento, prima del primo turno, un movimento normale senza marcia, e niente carica nel primo turno (p. 180): lo fa l'arbitro" },
+  /* Fast Cavalry non e' il passo lungo: e' il Quick Turn anche dopo la
+     marcia (p. 168). Chi ce l'ha e' in ordine aperto, e l'arbitro gira
+     gia' le unita' sciolte senza costo (pp. 185, 205) */
+  { re:/^fast cavalry/i,
+    why:"in ordine aperto può fare il Quick Turn anche dopo aver marciato (p. 168): l'arbitro gira già senza costo le unità sciolte" },
+  { re:/^(fly|swiftstride|move through cover|aquatic|scout|ambush|swim)/i,
     why:"riguarda il movimento" },
   { re:/^(requires two hands)/i, why:"e' una scelta di equipaggiamento: decidi tu quale arma impugna" },
   /* Queste quattro non sono piu' «da qualche altra parte» e basta: dalla
@@ -348,9 +364,13 @@ export const ELSEWHERE = [
      sono finite invece di lasciarle nel vago. */
   { re:/^(move (and|&) shoot|move or shoot|quick shot|multiple shots|volley fire|cumbersome|ponderous)/i,
     why:"riguarda il tiro: la legge la fase di tiro, non il conto di un assalto" },
-  { re:/^(general|rallying cry|arcane vassal|lore of|wizard|channel)/i,
+  { re:/^rallying cry/i,
+    why:"nel Raduno, prima dei test, un'unità amica in fuga entro il raggio del Generale tira subito il raduno (p. 175): lo offre l'arbitro" },
+  { re:/^(general|arcane vassal|lore of|wizard|channel)/i,
     why:"comando o magia: fuori dal conto di un assalto" },
-  { re:/^(large target|unit strength|drop rocks|breath weapon|regenerat)/i,
+  { re:/^large target/i,
+    why:"vede e si fa vedere sopra le altre unità, non ha riparo, chi gli tira contro tira con un rango in più, e il raggio del Generale è più largo (p. 172): lo fa l'arbitro, non il conto di una mischia" },
+  { re:/^(unit strength|drop rocks|breath weapon|regenerat)/i,
     why:"non entra nella risoluzione di una mischia" },
   /* Le tre universali che le liste portano e che un tavolo non puo'
      giocare da solo: due sono vincoli su come e' fatta l'unita', la
@@ -365,7 +385,7 @@ export const ELSEWHERE = [
   { re:/^evasive/i,
     why:"una volta per turno, bersagliata dal tiro, può ripiegare in ordine lontano da chi tira (p. 168): l'arbitro non lo offre" },
   { re:/^fire (and|&) flee/i,
-    why:"reazione alla carica: tira come «tira e tieni» e poi fugge (p. 169): l'arbitro offre tenere, tirare e fuggire, non le due insieme" },
+    why:"reazione alla carica: tira come «tira e tieni» e poi fugge (p. 169): l'arbitro la offre a chi ha un'arma da tiro e può fuggire" },
   { re:/^feigned flight/i,
     why:"chi fugge come reazione alla carica si raduna da solo a fine movimento (p. 168): l'arbitro lo fa fuggire e radunare con i test di sempre" },
   { re:/^ignores cover/i,
@@ -378,9 +398,9 @@ export const ELSEWHERE = [
     why:"quando il colosso cade, chi gli sta a contatto nell'arco dove cade prende D6 colpi con la sua Forza (p. 179): l'arbitro lo toglie e basta" },
   /* Chariot Runners (p. 167): sugli Ungor e sui lupi dei Goblin */
   { re:/^chariot runners/i,
-    why:"i carri amici guardano e passano attraverso questi schermagliatori (p. 167): l'arbitro non fa passare nessun carro attraverso le unità amiche, e la vista la blocca a tutti" },
+    why:"i carri amici guardano attraverso questi schermagliatori e ci passano, e loro si spostano dove il carro si ferma (p. 167): lo fa l'arbitro" },
   { re:/^counter charge/i,
-    why:"è una reazione alla carica di cavalleria, carri e mostri: il pannello offre tenere, tirare e fuggire, e questa la muovete voi" },
+    why:"reazione alla carica frontale di cavalleria, carri e mostri: si gira e va incontro a chi carica di D3+1″, e conta come aver caricato (p. 167). L'arbitro la offre; al pannello la muovete voi" },
   /* Le tre che ha portato l'Hell Pit Abomination. La terza era la piu'
      insidiosa: la riga degli Attacchi dice «D6+1», e il profilo la
      leggeva come il primo numero che trovava — 6 — senza tirare niente.

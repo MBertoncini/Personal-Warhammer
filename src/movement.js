@@ -282,9 +282,12 @@ const band = swift => (swift ? CHARGE.swift : CHARGE.normal);
 
 /* Il passo lungo si legge dalle regole dell'unita': cambia due delle
    quattro soglie, e cambiarle in silenzio sarebbe un cerchio disegnato
-   piu' corto di quello che il pezzo puo' fare davvero. */
+   piu' corto di quello che il pezzo puo' fare davvero. Fast Cavalry
+   non e' il passo lungo: e' il Quick Turn anche dopo la marcia (p. 168),
+   e chi ce l'ha porta quasi sempre anche Swiftstride, che e' la riga
+   che conta qui. */
 export const swiftOf = u =>
-  (u && u.rules || []).some(r => /swiftstride|fast cavalry|cavalleria veloce|passo lungo/i.test(r));
+  (u && u.rules || []).some(r => /swiftstride|passo lungo/i.test(r));
 
 /* M dal profilo, se e' un numero — e quando il profilo dice «-», dalla
    cavalcatura, che e' dove il Movimento sta davvero per meta' delle

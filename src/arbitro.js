@@ -57,6 +57,7 @@ import { scatter as deviazione, rollDice, contesto as contestoDadi } from './dic
 import { SCENARIOS, geometry } from './scenarios.js';
 import { troopType, unitStrength } from './troops.js';
 import { troopOf, herdRows } from './mounts.js';
+import * as MT from './mounts.js';
 import { readRules, splitWeaponRules, amount as amountOf } from './rulebook.js';
 import { TERRAIN } from './terrain.js';
 import * as TR from './terrain.js';
@@ -372,17 +373,21 @@ export const RAGGIO_GENERALE = 12;
 /* e 18″ se il generale e' un Large Target o ne cavalca uno (p. 202) */
 export const RAGGIO_GENERALE_GRANDE = 18;
 const grande = u => ((u && u.rules) || []).some(r => /^large target/i.test(String(r)));
+/* il raggio di comando di un personaggio, per il Rallying Cry: lo
+   stesso del generale (p. 202) */
+const raggioComando = c => grande(c) ? RAGGIO_GENERALE_GRANDE : RAGGIO_GENERALE;
 /* il generale di chi: con due liste alleate, quello della sua lista */
 const generaleDi = (S, u) => {
   const g = (S.generali || {})[u.army] || [];
   return g.length && u.alleato != null ? g[u.alleato] : (S.generale || {})[u.army];
 };
 /* Undisciplined (catalogo Renegades): il generale non presta il suo
-   Comando. Con Beast Handlers non vale finche' ci sono gli Handler, che
-   l'arbitro considera sempre presenti. */
+   Comando. Con Beast Handlers non vale finche' resta un Handler: li
+   conta `pedaggio`, che ne toglie uno a ogni 5+. */
 const indisciplinata = u => {
   const r = (u && u.rules) || [];
-  return r.some(x => /^undisciplined/i.test(String(x))) && !r.some(x => /^beast handlers/i.test(String(x)));
+  /* finche' resta un Handler, la bestia non e' indisciplinata */
+  return r.some(x => /^undisciplined/i.test(String(x))) && !(MT.hasHandlers(u) && MT.handlersLeft(u) > 0);
 };
 function comandoGenerale(S, u){
   if (indisciplinata(u)) return null;
@@ -621,6 +626,10 @@ function percorso(S, u, verso, pollici, { rot = u.rot || 0, ignora = [], unPolli
     /* chi e' gia' sovrapposto — un posto che l'arbitro non dovrebbe piu'
        produrre — non inchioda il pezzo: si lascia andare */
     if (polysOverlap(mio, q)){ salta.push(o.uid); continue; }
+    /* Chariot Runners (p. 167): un carro passa attraverso un'unita' amica
+       in formazione sciolta fatta per lo piu' di chi ha la regola; se ci
+       finisce sopra, la sposta `posa` */
+    if (corridoriDa(u, o)){ salta.push(o.uid); continue; }
     if (unPollice && o.army !== u.army){
       const d = polyDistance(mio, q);
       if (d < MM) gia.set(o.uid, d);
@@ -711,6 +720,38 @@ function posa(S, u, x, y, rot = u.rot){
   for (const c of S.units.filter(o => FM.joinedHost(o) === u.uid && !o.dead)){
     c.x = x; c.y = y; c.rot = rot; c.placed = u.placed; c.fled = u.fled;
     if (u.dead){ c.dead = true; c.fledOff = u.fledOff; }
+  }
+  if (u.placed && !u.dead && carro(u)) spingiCorridori(S, u);
+}
+
+/* Chariot Runners (p. 167): il carro che finisce sopra a un'unita' amica
+   di corridori la sposta della distanza piu' piccola. Si prova lungo gli
+   assi del carro e lungo la linea che li separa, un quarto di pollice
+   alla volta, e vince lo spostamento piu' corto che lascia i corridori
+   in un posto libero. */
+const corridoriDa = (u, o) => carro(u) && o.army === u.army && !!o.loose && corridori(o);
+function spingiCorridori(S, u){
+  const mio = cornersOf(u, S.units);
+  for (const o of S.units){
+    if (o === u || !onBoard(o) || isJoined(o) || !corridoriDa(u, o)) continue;
+    if (!polysOverlap(mio, cornersOf(o, S.units))) continue;
+    const r = (u.rot || 0) * Math.PI / 180;
+    const via = [o.x - u.x, o.y - u.y], l = Math.hypot(via[0], via[1]) || 1;
+    const dirs = [[via[0] / l, via[1] / l], [Math.cos(r), Math.sin(r)], [-Math.cos(r), -Math.sin(r)],
+                  [Math.sin(r), -Math.cos(r)], [-Math.sin(r), Math.cos(r)]];
+    const box = boxOf(o, S.units);
+    let best = null;
+    for (let s = PASSO; s <= 12 * MM && !best; s += PASSO)
+      for (const [dx, dy] of dirs){
+        const b = { ...box, x: o.x + dx * s, y: o.y + dy * s };
+        if (polysOverlap(boxCorners(b), mio) || ingombro(S, o, b, { ignora: [u.uid] })) continue;
+        best = { x: b.x, y: b.y, s }; break;
+      }
+    if (!best) continue;
+    o.x = best.x; o.y = best.y;
+    for (const c of S.units.filter(k => FM.joinedHost(k) === o.uid && !k.dead)){ c.x = o.x; c.y = o.y; }
+    say(S, `${u.name} finisce sopra ${o.name}: Chariot Runners, i corridori si spostano di ${r1(inch(best.s))}″ (p. 167).`,
+        { army: o.army, page: 167 });
   }
 }
 
@@ -1173,6 +1214,14 @@ export function options(S){
              list: p.list };
   }
 
+  if (S.pending && S.pending.kind === "avanguardia"){
+    const soli = new Set(S.pending.resta[S.pending.lato] || []);
+    return { player: S.pending.lato, fase: "Schieramento", page: 180,
+             what: `${S.nomi[S.pending.lato]}: mossa d'avanguardia (Vanguard), un movimento normale senza marcia`,
+             list: [...opzioniMossa(S, { soli }).filter(x => x.id !== "avanti" && x.id !== "marcia" && !x.marcia && x.id !== "passi"),
+                    avanti("nessun'altra mossa d'avanguardia")] };
+  }
+
   if (S.schierando){
     const prossima = daSchierare(S);
     if (!prossima) return { player: S.army, fase: "Schieramento", what: "tutti schierati", list: [{ id:"avanti", why:"si comincia" }] };
@@ -1274,6 +1323,12 @@ export function options(S){
   if (c.id === "raduno")  return { ...base, list: opzioniRaduno(S) };
   if (c.id === "cariche") return { ...base, list: opzioniCarica(S) };
   if (c.id === "mosse")   return { ...base, list: opzioniMossa(S) };
+  if (c.id === "tiro" && S.riserva === chiave(S)){
+    const soli = new Set(inCampo(S, S.army).filter(u => u.riservista === chiave(S)).map(u => u.uid));
+    return { ...base, what: "Reserve Move: chi ha la regola può fare un altro movimento normale, senza marciare",
+             list: [...opzioniMossa(S, { soli }).filter(x => x.id !== "avanti" && x.id !== "marcia" && !x.marcia),
+                    avanti("nessun altro Reserve Move")] };
+  }
   if (c.id === "tiro")    return { ...base, list: opzioniTiro(S) };
   if (c.id === "mischia") return { ...base, list: opzioniMischia(S) };
   return { ...base, list: [{ id:"avanti", why:"niente da fare" }] };
@@ -1300,14 +1355,35 @@ function opzioniRaduno(S){
      nell'elenco e ritirava finche' non gli riusciva, sette volte di
      fila, e radunarsi non falliva mai */
   const fuggono = inCampo(S, S.army).filter(u => u.fled && u.radunoTentato !== chiave(S));
-  const list = fuggono.map(u => {
+  /* Rallying Cry: nella sotto-fase di comando, prima del raduno, un
+     personaggio che non combatte fa tirare subito il raduno a un'unita'
+     amica in fuga entro il suo raggio di comando; se fallisce, il
+     raduno di sempre resta. Una volta per personaggio per turno. I
+     personaggi si cercano fra tutti, non fra le unita' in campo: chi e'
+     unito a un reggimento non ci sta, e il Bigboss dentro i Black Orc
+     non avrebbe gridato mai. */
+  const gridi = [];
+  for (const c of S.units.filter(x => x.army === S.army && !x.dead)){
+    if (!haRegola(c, /^rallying cry/i) || c.fled || c.grido === chiave(S)) continue;
+    const da = ospite(S, c);
+    if (!onBoard(da) || da.fled || ingaggiata(S, da)) continue;
+    for (const u of fuggono){
+      if (u === da || u.gridoSentito === chiave(S)) continue;
+      const d = distanza(S, da, u);
+      if (d > raggioComando(c)) continue;
+      gridi.push({ id:"grido", uid: c.uid, target: u.uid, nome: c.name, contro: u.name,
+                   why: `Rallying Cry (p. 175): ${u.name} a ${d}″ tira subito il raduno, e se lo fallisce le resta quello di sempre`,
+                   page: PS.PAGE.rally });
+    }
+  }
+  const list = gridi.concat(fuggono.map(u => {
     const lead = PS.rallyLeadership(ldOf(S, u, { zitto: true }), { models: alive(u), start: u.models || 0,
                                                   musician: !!(u.command && u.command.musician) });
     return { id:"raduna", uid: u.uid, nome: u.name,
              why: lead.hopeless ? "si ferma solo con il doppio uno" : `Comando ${lead.value}` +
                   (lead.why.length ? " (" + lead.why.join("; ") + ")" : ""),
              page: PS.PAGE.rally };
-  });
+  }));
   return list.length ? list : [avanti("nessuno sta fuggendo")];
 }
 
@@ -1418,6 +1494,8 @@ function opzioniCarica(S){
     /* chi si e' radunato in questo turno non carica (p. 117), e la colonna
        di marcia nemmeno (p. 101) */
     if (u.radunata || inColonna(S, u)) continue;
+    /* chi ha fatto la mossa d'avanguardia non carica nel primo turno */
+    if (u.avanguardia && S.turno === 1) continue;
     /* una macchina da guerra non dichiara cariche (p. 197) */
     if (macchina(u)){ limite(S, "macchina"); continue; }
     /* e chi si muove di quanto tira non dichiara: carica solo se il suo
@@ -1704,7 +1782,9 @@ export function scontroDiGruppo(S, attaccanti, def){
   /* chi la prende di fianco o alle spalle con Forza d'Unita' cinque o piu'
      la scompagina, e i ranghi non li conta (p. 101) */
   const diLato = l => l === "flank" || l === "rear" || !!ML.arcToFlank(l);
-  if (lista.some(a => diLato(a.lato) && !a.u.loose && usConCapi(S, a.u) >= 5)) cd.disrupted = true;
+  if (lista.some(a => diLato(a.lato) && !a.u.loose && usConCapi(S, a.u) >= 5 && !saldaNeiRanghi(S, def, a.u))) cd.disrupted = true;
+  /* la prima carica di chi ha First Charge la scompagina anche lei */
+  if (lista.some(a => a.carica && haRegola(a.u, /^first charge/i) && !a.u.primaCarica)) cd.disrupted = true;
   const fer = (c, u) => Math.max(1, alive(u) * (c.w || 1) - (u.wounds || 0));
   const wd = fer(cd, def);
   const schiere = lista.map(a => ({ ...a, c: { ...schieraDi(S, a.u, a.carica
@@ -2011,9 +2091,10 @@ function bersagliDellaMossa(S, u, t0){
 }
 
 /* ---- mosse (p. 122) ---- */
-function opzioniMossa(S){
+function opzioniMossa(S, { soli = null } = {}){
   const out = [];
   for (const u of inCampo(S, S.army)){
+    if (soli && !soli.has(u.uid)) continue;
     if (u.fled || u.charged || ingaggiata(S, u) || u.moved) continue;
     if (u.unito === chiave(S) || stupida(S, u)) continue;
     const { mv, move } = movimento(S, u);
@@ -2782,7 +2863,7 @@ function opzioniTiro(S){
       if (d > gittata) continue;
       if (vistaTagliata(S, u, t, { arco: true })) continue;
       const mods = modificatori(S, u, t, d, gittata, { arma });
-      const rf = raffica(S, u, arma, mods.total);
+      const rf = raffica(S, u, arma, mods.total, { t });
       const f = SH.organOf(arma) ? previsioneOrgano(u, t, arma, mods.total)
         : CB.shootForecast(u, t, { weapon: arma, mods: mods.total + rf.mod, shots: rf.shots });
       /* la probabilita' scritta in chiaro: un modello che legge «6+» e
@@ -3137,7 +3218,7 @@ function terrenoPericoloso(S, u, pezzi){
      piede in fallo non muore per una pozzanghera. `woundsToll` fa la
      conversione da ferite a modelli e tiene appeso quello che avanza,
      ed e' la stessa che usano il tiro e la magia. */
-  const conto = ferite ? CB.woundsToll(u, ferite, { carried: u.wounds || 0 }) : null;
+  const conto = ferite ? pedaggio(S, u, ferite, { carried: u.wounds || 0 }) : null;
   say(S, `${u.name} attraversa ${[...new Set(ask.pieces)].join(", ")}: ` +
          `${ask.n} dad${ask.n === 1 ? "o" : "i"} a ${ask.need}+, ` +
          (ferite ? `${ferite} ferit${ferite === 1 ? "a" : "e"}` +
@@ -3227,13 +3308,22 @@ const quantiTirano = (S, u) => SH.shooterCap({
      un dado per modello. Prima ogni fionda tirava una volta sola.
 
    `tira` falso: la media dei dadi, per le previsioni delle opzioni. */
-function raffica(S, u, arma, mods, { standAndShoot = false, tira = false } = {}){
+function raffica(S, u, arma, mods, { standAndShoot = false, tira = false, t = null } = {}){
   const wf = SH.weaponFlagsOf(arma);
-  const prima = quantiTirano(S, u);
+  /* Large Target: chi gli tira tira con una fila in piu' — e' il testo
+     che la lista porta («1 additional rank firing at it»); il Core
+     Rulebook a p. 172 dice solo della copertura e della vista */
+  const sulGrande = !!t && !u.loose && (grande(t) || capiDi(S, t).some(grande));
+  const base = quantiTirano(S, u);
+  const prima = sulGrande ? SH.shooterCap({ models: u.models || 1, lost: u.lost || 0, frontage: u.frontage || 1,
+                                            loose: false, hill: sullaCollina(S, u) === "all",
+                                            ranks: SH.RANKS_THAT_SHOOT + 1 }) : base;
   const volley = !!wf.volleyFire && !u.loose && !haMosso(u) && !standAndShoot;
   const n = volley ? SH.shooterCap({ models: u.models || 1, lost: u.lost || 0, frontage: u.frontage || 1,
-                                     loose: false, hill: sullaCollina(S, u) === "all", volley: true }) : prima;
+                                     loose: false, hill: sullaCollina(S, u) === "all", volley: true,
+                                     ranks: SH.RANKS_THAT_SHOOT + (sulGrande ? 1 : 0) }) : prima;
   const righe = [];
+  if (prima > base) righe.push(`Large Target: ${prima - base} in più da una fila in più`);
   if (n > prima) righe.push(`Volley Fire: ${n - prima} in più dalle file dietro (p. 180)`);
   const regole = Array.isArray(arma.rules) ? arma.rules.join(", ") : String(arma.rules || "");
   const m = /multiple shots\s*(\([^)]*\))/i.exec(regole);
@@ -3260,8 +3350,25 @@ function raffica(S, u, arma, mods, { standAndShoot = false, tira = false } = {})
 /* Le unita' in mezzo, nella forma che `sight.js` vuole: bloccano la
    vista (p. 103), e chi sta tutto su una collina le scavalca con lo
    sguardo (p. 272). */
+/* Tre regole che tolgono qualcuno di mezzo:
+   - Large Target (p. 172): la vista verso un Large Target, e da lui,
+     passa sopra gli altri modelli — a meno che, dice il testo della
+     lista, quello in mezzo non sia anche lui un Large Target;
+   - Insignificant (Jungle Swarms, catalogo Renegades): la vista passa
+     sopra lo sciame come se non ci fosse;
+   - Chariot Runners (p. 167): un carro guarda attraverso e oltre le
+     unita' amiche che hanno la regola, anche quelle dell'alleato. */
+const carro = u => /chariot/i.test(troopType(u && u.troop).id || "");
+const insignificante = u => haRegola(u, /^insignificant/i);
+const corridori = u => haRegola(u, /^chariot runners/i);
+function nonBlocca(a, b, o){
+  if ((grande(a) || grande(b)) && !grande(o)) return true;
+  if (insignificante(o)) return true;
+  if (carro(a) && o.army === a.army && corridori(o)) return true;
+  return false;
+}
 function altreDi(S, a, b){
-  return S.units.filter(o => o !== a && o !== b && onBoard(o) && !isJoined(o)).map(o => ({
+  return S.units.filter(o => o !== a && o !== b && onBoard(o) && !isJoined(o) && !nonBlocca(a, b, o)).map(o => ({
     name: o.name, poly: cornersOf(o, S.units), loose: !!o.loose,
     hill: !!sullaCollina(S, o),
   }));
@@ -3292,7 +3399,10 @@ function guarda(S, a, b, { arco = false } = {}){
 function vistaTagliata(S, a, b, { arco = false } = {}){ return !guarda(S, a, b, { arco }).sees; }
 /* chi non vede solo perche' il bersaglio gli sta fuori dall'arco */
 const fuoriArco = (S, a, b) => vistaTagliata(S, a, b, { arco: true }) && !vistaTagliata(S, a, b);
+/* Large Target (p. 172): «enemy models never suffer To Hit modifiers for
+   full or partial cover» quando tirano a lui */
 function coperturaDi(S, u, da = null){
+  if (grande(u) || capiDi(S, u).some(grande)) return "";
   return da ? guarda(S, da, u, { arco: true }).cover : "";
 }
 /* La macchina da guerra «can pivot freely at any time during its turn
@@ -3350,7 +3460,10 @@ export function apply(S, a){
      casella tira gli stessi dadi in partite diverse; con le altre
      sorgenti non cambia niente */
   contestoDadi(`${S.turno}|${S.army}|${S.casella}|${a.id}|${a.uid ?? ""}|${a.target ?? a.verso ?? a.host ?? a.spell ?? ""}|${a.kind ?? a.chi ?? ""}`);
-  return f(S, a);
+  const esito = f(S, a);
+  /* la mossa d'avanguardia fatta: non conta come mossa del primo turno */
+  if (esito.ok && S.pending && S.pending.kind === "avanguardia" && a.id !== "avanti") dopoAvanguardia(S, byUid(S, a.uid));
+  return esito;
 }
 /* si alterna, e chi ha finito lascia continuare l'altro */
 function alterna(S){
@@ -3367,7 +3480,8 @@ const SOSPESI = { primo: ["primo", "avanti"], dissolvi: ["dissolvi", "lascia", "
                   ritira: ["ritira", "nessuna", "avanti"],
                   abominio: ["abominio", "avanti"],
                   insegui: ["insegui", "avanti"],
-                  ridirigi: ["ridirigi", "avanti"] };
+                  ridirigi: ["ridirigi", "avanti"],
+                  avanguardia: ["avanza", "accosta", "aggira", "obiettivo", "gira", "riforma", "indietro", "lato", "riordina", "ferma", "avanti"] };
 const no = why => ({ ok: false, text: why });
 const si = text => ({ ok: true, text });
 
@@ -3425,6 +3539,14 @@ function dichiara(S, u, t, { ridiretta = false } = {}){
                              : armaT && fuoriArco(S, t, u) ? `${u.name} arriva da fuori dall'arco di vista: non gli si spara (p. 120)` : "",
                            anyRange: !!ft.quickShot });
   const scelte = (Array.isArray(r) ? r : (r.list || [])).filter(x => x && x.can !== false);
+  /* le due reazioni che non stanno nel libro base: Counter Charge e
+     Fire & Flee (p. 169), quando la regola c'e' e le condizioni tengono */
+  const tienePure = scelte.some(x => x.id === "hold");
+  const cc = tienePure && contrattaccoPossibile(S, u, t, d, move);
+  if (cc) scelte.push({ id:"contro", can:true, why: cc });
+  if (haRegola(t, /^fire (and|&) flee/i) && scelte.some(x => x.id === "shoot") && scelte.some(x => x.id === "flee"))
+    scelte.push({ id:"fireFlee", can:true,
+                  why:"Fire & Flee: tira come «tira e tieni», poi fugge con il dado maggiore di 2D6 (p. 169)" });
   S.pending = {
     kind:"reazione", charger: u.uid, target: t.uid, dich: d, ridiretta,
     /* `charge.js` chiama «tira e tiene» `shoot`, l'arbitro e l'agente
@@ -3468,11 +3590,41 @@ function dichiara(S, u, t, { ridiretta = false } = {}){
   return si(`carica dichiarata su ${t.name}`);
 }
 
+/* Il test di raduno (p. 117), dal raduno di sempre o dal Rallying Cry
+   di un personaggio (`grido`). */
+function tentaRaduno(S, u, { grido = "" } = {}){
+  const dadi = roll(2);
+  const res = PS.rallyTest({ ld: ldOf(S, u), dice: dadi, models: alive(u), start: u.models || 0,
+                             musician: !!(u.command && u.command.musician) });
+  /* «Upon rallying, a unit may immediately perform a free reform … The
+     unit cannot charge during this turn and counts as having moved for
+     the purposes of shooting, but can otherwise act as normal» (p. 117).
+     Prima l'arbitro non la girava e le segnava il movimento gia' fatto:
+     restava voltata verso il bordo da cui scappava, ferma per tutto il
+     turno, e il turno dopo spendeva il movimento intero a riformarsi —
+     i Boar Boyz della partita del 10 ottobre camminavano contro il bordo
+     del tavolo. Adesso si gira verso il nemico e si muove come gli altri;
+     la carica no (`opzioniCarica`), e per il tiro ha mosso (`haMosso`). */
+  if (res.passed){ u.fled = false; u.radunata = true; }
+  say(S, `${u.name}, raduno${grido ? " (Rallying Cry di " + grido + ")" : ""}: ${res.text}. ${res.then}` +
+         (grido && !res.passed ? " Resta il raduno di sempre." : ""), { dice: dadi, army: u.army, page: res.page,
+      /* sotto un quarto dei modelli il Comando non conta: «serve ≤ 5»
+         accanto a un 5 uscito direbbe che doveva radunarsi */
+      x: { k: "raduno", u: u.name, uid: u.uid, tot: res.total,
+           vs: res.hopeless ? null : { v: res.target, op: "<=", t: "Comando" },
+           f: [...fontiComando(S, u), ...(res.why || []).map(t => ({ t, f: "stato" })),
+               ...(res.insane ? [{ t: "doppio uno: si raduna sempre", f: "dadi" }] : [])],
+           e: res.passed ? "si raduna" : "continua a fuggire", ok: res.passed } });
+  if (res.passed) riformaDelRaduno(S, u);
+  return si(res.text);
+}
+
 const GESTI = {
   /* «avanti» con un dissolvimento o un assalto in sospeso vuol dire
      «non faccio niente»: la partita non salta la domanda, la chiude */
   avanti: (S) => {
     const k = S.pending ? S.pending.kind : "";
+    if (k === "avanguardia") return passaAvanguardia(S);
     /* «passo» davanti a chi comincia: chi ha vinto il tiro prende per se' */
     if (k === "primo") return GESTI.primo(S, S.pending.list.find(x => x.chi === S.pending.lato));
     if (k === "dissolvi" || k === "assalto") return GESTI.lascia(S);
@@ -3589,34 +3741,21 @@ const GESTI = {
     return si(`${c.name} da solo`);
   },
 
+  grido: (S, a) => {
+    const c = byUid(S, a.uid), u = byUid(S, a.target);
+    const mossa = opzioniRaduno(S).find(x => x.id === "grido" && x.uid === a.uid && x.target === a.target);
+    if (!c || !u || !mossa) return no("Rallying Cry non si può usare adesso su quell'unità");
+    c.grido = chiave(S);
+    u.gridoSentito = chiave(S);
+    say(S, `${c.name} lancia il suo Rallying Cry a ${u.name}.`, { army: c.army });
+    return tentaRaduno(S, u, { grido: c.name });
+  },
   raduna: (S, a) => {
     const u = byUid(S, a.uid);
     if (!u || !u.fled) return no("non sta fuggendo");
     if (u.radunoTentato === chiave(S)) return no("il test di raduno si tira una volta per turno");
     u.radunoTentato = chiave(S);
-    const dadi = roll(2);
-    const res = PS.rallyTest({ ld: ldOf(S, u), dice: dadi, models: alive(u), start: u.models || 0,
-                               musician: !!(u.command && u.command.musician) });
-    /* «Upon rallying, a unit may immediately perform a free reform … The
-       unit cannot charge during this turn and counts as having moved for
-       the purposes of shooting, but can otherwise act as normal» (p. 117).
-       Prima l'arbitro non la girava e le segnava il movimento gia' fatto:
-       restava voltata verso il bordo da cui scappava, ferma per tutto il
-       turno, e il turno dopo spendeva il movimento intero a riformarsi —
-       i Boar Boyz della partita del 10 ottobre camminavano contro il bordo
-       del tavolo. Adesso si gira verso il nemico e si muove come gli altri;
-       la carica no (`opzioniCarica`), e per il tiro ha mosso (`haMosso`). */
-    if (res.passed){ u.fled = false; u.radunata = true; }
-    say(S, `${u.name}, raduno: ${res.text}. ${res.then}`, { dice: dadi, army: u.army, page: res.page,
-        /* sotto un quarto dei modelli il Comando non conta: «serve ≤ 5»
-           accanto a un 5 uscito direbbe che doveva radunarsi */
-        x: { k: "raduno", u: u.name, uid: u.uid, tot: res.total,
-             vs: res.hopeless ? null : { v: res.target, op: "<=", t: "Comando" },
-             f: [...fontiComando(S, u), ...(res.why || []).map(t => ({ t, f: "stato" })),
-                 ...(res.insane ? [{ t: "doppio uno: si raduna sempre", f: "dadi" }] : [])],
-             e: res.passed ? "si raduna" : "continua a fuggire", ok: res.passed } });
-    if (res.passed) riformaDelRaduno(S, u);
-    return si(res.text);
+    return tentaRaduno(S, u);
   },
 
   /* La carica: si dichiara, chi la subisce reagisce, e solo dopo si
@@ -3630,6 +3769,7 @@ const GESTI = {
     if (stupida(S, u)) return no("è in preda alla Stupidità: non carica");
     if (u.moved || u.charged) return no("si è già mossa in questo turno");
     if (u.radunata) return no("si è radunata in questo turno: non carica (p. 117)");
+    if (u.avanguardia && S.turno === 1) return no("ha fatto la mossa d'avanguardia: non carica nel primo turno (Vanguard)");
     if (inColonna(S, u)) return no("è in colonna di marcia: non carica (p. 101); prima va riordinata");
     return dichiara(S, u, t);
   },
@@ -3651,6 +3791,35 @@ const GESTI = {
     if (a.kind === "fleeing" && !ancora)
       say(S, `${t.name} è già fuggita davanti a un'altra carica in questa fase: la carica la insegue dove è arrivata.`,
           { army: t.army, page: 120 });
+    /* Fire & Flee (p. 169): prima la raffica di «tira e tieni», poi la
+       fuga, con il maggiore di 2D6 (piu' il D6 dello Swiftstride) */
+    if (a.kind === "fireFlee"){
+      const armi = CB.rangedWeapons(t);
+      say(S, `${t.name} reagisce con Fire & Flee: tira, poi fugge (p. 169).`, { army: t.army, page: 169 });
+      if (armi.length) tiro(S, t, u, armi[0], { standAndShoot: true });
+      if (!t.dead && onBoard(t)){
+        const swift = MV.swiftOf(t);
+        const dadi = roll(swift ? 3 : 2);
+        const via = Math.max(1, Math.max(dadi[0], dadi[1]) + (swift ? dadi[2] : 0) + CB.fleeBonusOf(t).mod);
+        say(S, `${t.name} fugge: ${dadi.slice(0, 2).join(", ")}, si tiene il maggiore` +
+               (swift ? `, + ${dadi[2]} (Swiftstride)` : "") + ` = ${via}″ lontano da ${u.name} (p. 169).`,
+            { dice: dadi, army: t.army, page: 169,
+              x: xFuga(t, dadi, via, { da: u, perche: `Fire & Flee davanti a ${u.name}` }) });
+        fuggi(S, t, u, via);
+        t.fugaDiReazione = chiave(S);
+      }
+      if (u.dead || !onBoard(u)) return si("chi caricava non c'è più");
+      if (!p.ridiretta && chiediRidirezione(S, u, t, p.dich))
+        return si(`${t.name} è fuggita: ${u.name} può ridirigere la carica`);
+      return si(muoviCarica(S, u, t, p.dich));
+    }
+    /* Counter Charge: si gira verso chi carica e gli va incontro di
+       D3+1″; tutte e due contano come aver caricato */
+    if (a.kind === "contro"){
+      const fatto = contrattacca(S, t, u);
+      if (u.dead || !onBoard(u)) return si("chi caricava non c'è più");
+      return si(muoviCarica(S, u, t, fatto ? { ...p.dich, dist: distanza(S, u, t) } : p.dich));
+    }
     if (a.kind === "flee" || ancora){
       const { dadi, via, testo } = tiroDiFuga(t);
       say(S, ancora
@@ -4453,6 +4622,12 @@ function sceltaRidirezione(S, a){
 }
 
 function muoviCarica(S, u, t, d){
+  /* First Charge (Orc Boar Chariots): la prima carica della partita, e
+     solo quella, se tocca il bersaglio lo lascia scompaginato fino alla
+     fine della fase di combattimento. Si spende alla prima carica che
+     si muove, arrivi o no. */
+  const prima = haRegola(u, /^first charge/i) && !u.primaCarica;
+  if (prima) u.primaCarica = true;
   /* Il terreno della carica (p. 128): il dado si rovescia, e il
      Movimento con il pollice in meno sta gia' in `d.move`, perche'
      `declareCharge` lo ha contato quando ha detto che la carica si
@@ -4557,6 +4732,7 @@ function muoviCarica(S, u, t, d){
   const arco = t.loose ? "fronte" : posto.arc;
   u.charged = { target: t.name, uid: t.uid, inches: d.dist, arc: arco };
   u.moved = { kind:"charge", inches: serve };
+  if (prima) t.primaCaricaSubita = { da: u.name, quando: chiave(S) };
   say(S, `${u.name} carica ${t.name} e arriva: ${dadi.join(", ")} → ${out.reach}″ contro ${serve} richiesti, ` +
          `e la prende di ${arco}` +
          (posto.scorso ? ` (scorre di ${posto.scorso}″ lungo la faccia: c'era già qualcuno)` : "") + ".",
@@ -4811,6 +4987,53 @@ function fuggi(S, u, da, pollici){
   if (u.fledOff) ondaPanico(S, u, "destroyed", usPrima);
 }
 
+/* ---- Counter Charge (Orc Boar Boy Mobs, Ravening Hordes) ----
+   «An enemy unit of troop type cavalry, chariot or monster charges it
+   into the front arc»: chi ha la regola, tutta l'unita' e nessun capo
+   senza, non in fuga ne' in combattimento, puo' dichiarare il
+   contrattacco. Se chi carica parte piu' vicino del suo Movimento e'
+   troppo tardi. Si gira sul centro verso il centro di chi carica e
+   avanza dritta di D3+1″; tutte e due contano come aver caricato. Una
+   volta per turno, comunque siano le cariche. */
+const CARICANTI_DA_CONTRO = ["lightCavalry", "heavyCavalry", "monstrousCavalry",
+                             "lightChariot", "heavyChariot", "monstrousCreature", "behemoth"];
+function contrattaccoPossibile(S, u, t, d, move){
+  if (![t, ...capiDi(S, t)].every(x => haRegola(x, /^counter charge/i))) return "";
+  if (t.fled || ingaggiata(S, t) || t.contro === chiave(S)) return "";
+  if (!CARICANTI_DA_CONTRO.includes(troopType(troopOf(u)).id)) return "";
+  if (d.side && d.side !== "fronte") return "";
+  if ((+d.dist || 0) < (+move || 0)) return "";
+  return `Counter Charge: si gira verso ${u.name} e le va incontro di D3+1″, e tutte e due contano come aver caricato`;
+}
+function contrattacca(S, t, u){
+  t.contro = chiave(S);
+  const avanti = d3() + 1;
+  const box = boxOf(t, S.units);
+  const rot = versoDi(u.x - t.x, u.y - t.y);
+  const girata = { ...box, rot };
+  if (ingombro(S, t, girata, { ignora: [u.uid], unPollice: false, bordo: true })){
+    say(S, `${t.name} vorrebbe contrattaccare ${u.name}, ma non ha posto per girarsi: tiene la posizione.`, { army: t.army });
+    return false;
+  }
+  const ux = Math.sin(rot * Math.PI / 180), uy = -Math.cos(rot * Math.PI / 180);
+  const at = s => ({ ...girata, x: t.x + ux * s, y: t.y + uy * s });
+  const fino = Math.min(avanti * MM, polyDistance(boxCorners(girata), cornersOf(u, S.units)));
+  let mm = 0;
+  while (mm + PASSO <= fino && !ingombro(S, t, at(mm + PASSO), { ignora: [u.uid], unPollice: false })) mm += PASSO;
+  if (mm < fino && fino - mm < PASSO && !ingombro(S, t, at(fino), { ignora: [u.uid], unPollice: false })) mm = fino;
+  const b = at(mm);
+  posa(S, t, b.x, b.y, rot);
+  t.charged = { target: u.name, uid: u.uid, inches: r1(inch(mm)), arc: "fronte", contro: true };
+  t.moved = { kind:"charge", inches: r1(inch(mm)) };
+  say(S, `${t.name} contrattacca: si gira verso ${u.name} e avanza di ${r1(inch(mm))}″ (D3+1 = ${avanti}″)` +
+         (mm + 0.5 < avanti * MM ? ", e si ferma prima" : "") + ". Conta come aver caricato anche lei (Counter Charge, p. 167).",
+      { dice: [avanti - 1], army: t.army, page: 167,
+        x: { k: "carica", t: "Counter Charge", u: t.name, uid: t.uid, tot: avanti,
+             f: [{ t: "D3+1″ dritta verso chi carica, dopo essersi girata sul centro", f: "regola" }],
+             e: `avanza di ${r1(inch(mm))}″`, ok: true } });
+  return true;
+}
+
 /* ---- il tiro ---- */
 /* Ha mosso, per il tiro (p. 138): stare fermi no, radunarsi si' (p. 117). */
 const haMosso = u => (!!u.moved && u.moved.kind !== "still") || !!u.radunata;
@@ -4898,7 +5121,7 @@ function tiro(S, u, t, arma, { standAndShoot = false } = {}){
   const organo = SH.organOf(arma);
   if (!organo && sagomaOMacchina(u, arma)) limite(S, "sagome");
   const mods = modificatori(S, u, t, d, gittata, { standAndShoot, arma });
-  let rf = raffica(S, u, arma, mods.total, { standAndShoot, tira: true });
+  let rf = raffica(S, u, arma, mods.total, { standAndShoot, tira: true, t });
   if (organo){
     const dadi = rollDice({ kind: "artillery", n: 2 }).dice;
     const os = SH.organShots(dadi.map(x => x.misfire ? null : x.value));
@@ -4983,7 +5206,7 @@ function mancatoColpo(S, u, kind){
        resto che resta appeso come tutte le altre. E poi non tira piu'
        fino alla fine del round successivo, che e' due turni di questa
        parte, non due caselle. */
-    const t = CB.woundsToll(u, 1, { carried: u.wounds || 0 });
+    const t = pedaggio(S, u, 1, { carried: u.wounds || 0 });
     inizioFase(S, u);
     perdite(S, u, t.kills, t.left);
     if (!u.dead){
@@ -5090,7 +5313,7 @@ function bombarda(S, u, t, arma, row){
     /* la ferita del buco vale quanto il suo dado, quelle della sagoma
        una ciascuna: si mettono in fila e cadono modello per modello */
     const losses = forte && forte.losses ? [...Array(uno ? uno.wounds : 0).fill(1), ...forte.losses] : null;
-    const toll = CB.woundsToll(g.u, ferite, { carried: g.u.wounds || 0, losses });
+    const toll = pedaggio(S, g.u, ferite, { carried: g.u.wounds || 0, losses });
     inizioFase(S, g.u);
     if (g.buco && forza.has)
       say(S, `${g.u.name}: il modello sotto il buco centrale prende Forza ${forza.hole} con ${pen.hole} di penetrazione (p. 224).`,
@@ -5154,7 +5377,7 @@ function colpiInLinea(S, u, da, a, forza, ap, comeMai){
     if (g.u.dead) continue;
     const r = CB.strike(chiSpara, CB.combatant(g.u),
                         { attacks: g.n, auto: true, strength: forza, ap, label: "fulmine" });
-    const toll = CB.woundsToll(g.u, r.wounds, { carried: g.u.wounds || 0 });
+    const toll = pedaggio(S, g.u, r.wounds, { carried: g.u.wounds || 0 });
     inizioFase(S, g.u);
     say(S, `${u.name} su ${g.u.name}: ${g.n} ${g.n === 1 ? "colpo" : "colpi"} di Forza ${forza}, ` +
            `${r.wounds} ferit${r.wounds === 1 ? "a" : "e"}, ${toll.kills} a terra.`,
@@ -5356,7 +5579,7 @@ function cannoneggia(S, u, t, arma, row, scelta = null){
     const r = CB.strike(chiSpara, CB.combatant(g.u),
                         { attacks: g.n, auto: true, strength: forza, ap, multi: wf.multipleWounds || null,
                           label: "palla di cannone", flaming: !!wf.flaming });
-    const toll = CB.woundsToll(g.u, r.wounds, { carried: g.u.wounds || 0, losses: r.losses || null });
+    const toll = pedaggio(S, g.u, r.wounds, { carried: g.u.wounds || 0, losses: r.losses || null });
     inizioFase(S, g.u);
     if (r.losses)
       say(S, `${g.u.name}: le ferite della palla valgono ${r.losses.join(", ")} (Multiple Wounds, p. 175).`,
@@ -5452,7 +5675,7 @@ function fiamma(S, u, t, arma, row, scelta = null){
                         { attacks: g.n, auto: true, strength: forza, ap, multi: null, label: "colonna di fuoco",
                           flaming: !!bandierineArma(arma).flaming });
     for (const n of r.notes || []) if (/Flammable/.test(n)) say(S, `${g.u.name}: ${n}.`, { army: g.u.army, page: 169 });
-    const toll = CB.woundsToll(g.u, r.wounds, { carried: g.u.wounds || 0 });
+    const toll = pedaggio(S, g.u, r.wounds, { carried: g.u.wounds || 0 });
     inizioFase(S, g.u);
     say(S, `${u.name} su ${g.u.name}: ${g.n} ${g.n === 1 ? "colpo" : "colpi"} di Forza ${forza}, ` +
            `${r.wounds} ferit${r.wounds === 1 ? "a" : "e"}, ${toll.kills} a terra.`,
@@ -5491,7 +5714,7 @@ function grappola(S, u, t){
   }
   const r = CB.strike(CB.combatant(u), CB.combatant(t),
                       { attacks: art.value, auto: true, strength: g.S, ap: g.ap, multi: null, label: "grappola" });
-  const toll = CB.woundsToll(t, r.wounds, { carried: t.wounds || 0 });
+  const toll = pedaggio(S, t, r.wounds, { carried: t.wounds || 0 });
   inizioFase(S, t);
   /* due righe, come la palla: il dado, e poi le perdite nella forma
      «X su Y: N colpi di Forza…» che il diario rifatto dal registro sa
@@ -5993,8 +6216,8 @@ function opzioniLancio(S, tipi, { army = S.army, gruppo = null } = {}){
       if (!gate.can) continue;
       const chi = sp.bound ? `Potere ${sp.potere || 0}` : `Livello ${m.level}`;
       for (const b of bersagli(S, u, host, sp, gruppo)){
-        const mr = resistenza(S, u, b.t);
-        const odds = MG.castOdds({ level: m.level, cv: sp.cv, bound: !!sp.bound, power: sp.potere || 0, mod: mr.mod });
+        const mr = resistenza(S, u, b.t), ac = configurazione(S, u, sp);
+        const odds = MG.castOdds({ level: m.level, cv: sp.cv, bound: !!sp.bound, power: sp.potere || 0, mod: mr.mod + ac.mod });
         const attesa = sp.effetto.colpi && b.t ? attesaColpi(sp, b.t) : 0;
         out.push({ id:"lancia", uid: u.uid, spell: sp.id, target: b.t ? b.t.uid : null,
                    nome: u.name, contro: b.t ? b.t.name : "",
@@ -6047,6 +6270,24 @@ function resistenza(S, mago, t){
   return MG.magicResistance([t, ...capiDi(S, t)]);
 }
 
+/* Arcane Configuration (catalogo Renegades, sull'Ancient Stegadon con
+   l'Engine of the Gods): un mago amico che lancia un incantesimo
+   vincolato entro 12″ da un Engine of the Gods puo' aggiungere +1 al
+   lancio — e l'Engine stesso, che e' a zero pollici da se', ce l'ha
+   sempre. Il Legends (p. 13) la vuole con due Engine nell'esercito e a
+   6″: si gioca il testo che la lista porta, come per la Frenzy. Il +1
+   e' facoltativo e non ha rovescio, quindi l'arbitro lo prende. */
+export const RAGGIO_CONFIGURAZIONE = 12;
+function configurazione(S, mago, sp){
+  if (!sp || !sp.bound) return { mod: 0, text: "" };
+  const qui = ospite(S, mago);
+  const engine = S.units.find(e => e.army === mago.army && !e.dead && !e.fled &&
+    haRegola(e, /^arcane configuration/i) && onBoard(ospite(S, e)) &&
+    (ospite(S, e) === qui || distanza(S, qui, ospite(S, e)) <= RAGGIO_CONFIGURAZIONE));
+  return engine ? { mod: 1, text: `Arcane Configuration (+1, ${engine === mago ? "è un Engine of the Gods" : engine.name + " entro 12″"})` }
+                : { mod: 0, text: "" };
+}
+
 /* ---- il lancio (pp. 108-109) ---- */
 function lancia(S, a){
   const M = magico(S);
@@ -6075,16 +6316,17 @@ function lancia(S, a){
   if (u.armour > 0 && !sp.bound) limite(S, "armatura");
 
   const dadi = roll(2);
-  const mr = resistenza(S, u, t);
+  const mr = resistenza(S, u, t), ac = configurazione(S, u, sp);
   let res = MG.castResult({ dice: dadi, level: m.level, cv: sp.cv, cv2: sp.cv2 || 0,
-                            bound: !!sp.bound, power: sp.potere || 0, mod: mr.mod });
+                            bound: !!sp.bound, power: sp.potere || 0, mod: mr.mod + ac.mod });
   say(S, `${u.name} lancia ${sp.name}${t && t !== host ? " su " + t.name : ""}: ${res.text}` +
-         (mr.mod ? ` (${mr.text} di ${mr.who}, p. 108)` : "") + ".",
+         (mr.mod ? ` (${mr.text} di ${mr.who}, p. 108)` : "") + (ac.mod ? ` (${ac.text})` : "") + ".",
       { dice: dadi, army: u.army, page: MG.PAGE.casting,
         x: { k: "lancio", t: `Lancio · ${sp.name}`, u: u.name + (t && t !== host ? ` → ${t.name}` : ""), uid: u.uid,
              tot: res.natural,
              piu: [sp.bound ? { t: "Potere", v: sp.potere || 0 } : { t: `Livello ${m.level}`, v: m.level },
-                   { t: mr.text ? `${mr.text} di ${mr.who}` : "", v: mr.mod }],
+                   { t: mr.text ? `${mr.text} di ${mr.who}` : "", v: mr.mod },
+                   { t: ac.text, v: ac.mod }],
              vs: { v: res.value, op: ">=", t: "valore di lancio" },
              f: [...(sp.bound ? [{ t: "incantesimo vincolato: si somma il Potere, non il Livello", f: "magia" }] : []),
                  ...(mr.mod ? [{ t: `${mr.text}: vale per chi bersaglia ${mr.who} (p. 108)`, f: "regola" }] : []),
@@ -6312,12 +6554,31 @@ const FLAG_LABEL = { noMarch: "non marcia", noCharge: "non carica", frenzy: "Fre
 /* I colpi che non tirano per colpire: un incantesimo, un fiasco. La
    catena e' quella dello scontro, con i colpi automatici, e le ferite
    che non fanno un modello restano appese. */
+/* Le ferite non salvate diventano modelli tolti (`CB.woundsToll`), ma
+   prima gli Handler di una bestia con Beast Handlers se ne prendono una
+   con il 5+ ciascuna, «from any source»: il tiro, la magia, il terreno.
+   In mischia lo fa `meleeFight`, che conta anche il risultato. */
+function pedaggio(S, u, ferite, opts = {}){
+  const n = MT.handlersLeft(u);
+  if (n > 0 && ferite > 0){
+    const h = CB.handlerRolls(n, ferite, opts.losses || null);
+    u.handlers = n - h.killed;
+    say(S, `${u.name}, Beast Handlers: ${h.dice.join(", ")} — ` +
+           (h.killed ? `${h.killed} Handler cad${h.killed === 1 ? "e" : "ono"} al posto della bestia` : "nessun Handler si mette in mezzo") +
+           ` (ne rest${u.handlers === 1 ? "a" : "ano"} ${u.handlers}).`,
+        { dice: h.dice, army: u.army });
+    ferite = h.wounds;
+    opts = { ...opts, losses: h.losses };
+  }
+  return CB.woundsToll(u, ferite, opts);
+}
+
 function colpisci(S, t, h, quanti, fonte, { panico: conPanico = true, da = null } = {}){
   if (!t || t.dead || !(quanti > 0)) return 0;
   const def = CB.combatant(t);
   const side = { ...def, armour: h.noArmour ? 0 : def.armour, regen: h.noRegen ? 0 : def.regen };
   const v = CB.strike({ name: fonte }, side, { attacks: quanti, auto: true, strength: h.S, ap: h.AP || 0, label: fonte });
-  const toll = CB.woundsToll(t, v.wounds);
+  const toll = pedaggio(S, t, v.wounds);
   inizioFase(S, t);
   /* prima i colpi, poi chi cade: il registro diceva «non resta nessuno
      in piedi» e solo dopo i sette colpi che l'avevano fatto */
@@ -6464,7 +6725,7 @@ function nutriti(S, u, t){
   const passano = salvi.filter(v => !((ward < 7 && v >= ward) || (rig < 7 && v >= rig))).length;
   const gia = t.wounds || 0;
   const ferite = Math.min(passano, Math.max(1, d.w - gia));
-  const toll = CB.woundsToll(t, ferite, { carried: gia });
+  const toll = pedaggio(S, t, ferite, { carried: gia });
   inizioFase(S, t);
   say(S, `${u.name} si nutre di ${t.name}: ${colpo} contro ${need}+, colpito; D3 → ${dd} = ${quante} ` +
          `ferit${quante === 1 ? "a" : "e"} senza armatura` +
@@ -6526,7 +6787,7 @@ function valanga(S, u, t, { conta = false, nemici = [] } = {}){
   for (const g of mucchi.values()){
     const d = CB.combatant(g.u);
     const v = CB.strike(me, d, { attacks: g.n, auto: true, strength: forza, ap: 2, label: "valanga di carne" });
-    const toll = CB.woundsToll(g.u, v.wounds, { carried: g.u.wounds || 0 });
+    const toll = pedaggio(S, g.u, v.wounds, { carried: g.u.wounds || 0 });
     inizioFase(S, g.u);
     say(S, `${u.name} su ${g.u.name}: ${g.n} ${g.n === 1 ? "colpo" : "colpi"} a Forza ${forza} e PA −2, ` +
            `${v.wounds} ferit${v.wounds === 1 ? "a" : "e"}, ${toll.kills} a terra.`,
@@ -6824,7 +7085,31 @@ function terrenoInMischia(S, g){
        contavano ancora il loro rango. */
     const loro = g.A.includes(u) ? g.B : g.A;
     const chi = aContatto(S, u, loro).find(e => !e.loose && usConCapi(S, e) >= 5 &&
+                                               ["fianco", "retro"].includes(facciaToccata(S, u, e)) &&
+                                               !saldaNeiRanghi(S, u, e));
+    /* Steady in the Ranks: chi resiste lo dice una volta, quando conta */
+    const salda = !chi && aContatto(S, u, loro).find(e => !e.loose && usConCapi(S, e) >= 5 &&
                                                ["fianco", "retro"].includes(facciaToccata(S, u, e)));
+    if (salda && !u.saldaDetto){
+      u.saldaDetto = true;
+      say(S, `${u.name} è presa di fianco o alle spalle da ${salda.name}, che ha Forza d'Unità ${usConCapi(S, salda)}: ` +
+             `Steady in the Ranks, sotto dieci non la scompagina (p. 190).`,
+          { army: u.army, page: 190,
+            x: { k: "scompiglio", t: "Steady in the Ranks", u: u.name, uid: u.uid,
+                 f: [{ t: "fanteria pesante in ordine chiuso o aperto: chi ha Forza d'Unità sotto 10 non la scompagina di fianco o alle spalle", f: "regola" }],
+                 e: "tiene il bonus di ranghi", ok: true } });
+    }
+    /* First Charge: la prima carica del carro la scompagina fino alla
+       fine della fase di combattimento di questo turno */
+    const urto = u.primaCaricaSubita && u.primaCaricaSubita.quando === chiave(S) ? u.primaCaricaSubita : null;
+    if (urto && u.primaCaricaDetta !== urto.quando){
+      u.primaCaricaDetta = urto.quando;
+      say(S, `${u.name} subisce la prima carica di ${urto.da}: First Charge, scompaginata fino alla fine della fase di combattimento (p. 169).`,
+          { army: u.army, page: 169,
+            x: { k: "scompiglio", t: "First Charge", u: u.name, uid: u.uid,
+                 f: [{ t: `la prima carica della partita di ${urto.da} l'ha toccata`, f: "regola" }],
+                 e: "niente bonus di ranghi in questo combattimento", ok: false } });
+    }
     if (chi && !u.disruptedFianco){
       const dove = facciaToccata(S, u, chi) === "retro" ? "alle spalle" : "di fianco";
       say(S, `${u.name} è presa ${dove} da ${chi.name}: scompaginata, niente bonus di ranghi (p. 101).`,
@@ -6834,7 +7119,7 @@ function terrenoInMischia(S, g){
                  e: "niente bonus di ranghi in questo combattimento", ok: false } });
     }
     u.disruptedFianco = !!chi;
-    u.disrupted = d.disrupted || !!chi;
+    u.disrupted = d.disrupted || !!chi || !!urto;
 
     const alto = filaPiuAlta(S, u);
     if (alto && !u.highGround)
@@ -7021,6 +7306,33 @@ function menaLaMischia(S, g){
                passi: passiDi(s), f: (s.notes || []).filter(n => typeof n === "string").map(n => ({ t: n, f: "regola" })),
                e: `${s.wounds} ferit${s.wounds === 1 ? "a" : "e"}, ${s.kills} a terra`, ok: s.kills > 0 ? true : undefined } });
   }
+
+  /* Blood Frenzy (Legends: Lizardmen p. 12): ogni volta che il
+     Carnosauro — la bestia, non il cavaliere — fa una ferita non salvata
+     diventa frenetico, anche se la Frenzy l'aveva persa. La riga della
+     bestia nel conto si chiama «Carnosaur (Saurus Oldblood)». */
+  for (const s of r.steps){
+    if (!s.mount || !(s.wounds > 0)) continue;
+    const u = S.units.find(x => x.army === s.side && !x.dead && haRegola(x, /^blood frenzy/i) &&
+                                String(s.name).endsWith(`(${x.name})`));
+    if (!u || (PS.psychOf(u).frenzy && !u.frenzyLost)) continue;
+    u.frenzyLost = false;
+    EF.addEffect(u, { id: "bloodFrenzy", from: "Blood Frenzy", page: 12, flags: { frenzy: true } });
+    say(S, `${s.name} ferisce: Blood Frenzy, adesso è frenetico — l'attacco in più è della bestia, non del cavaliere (Legends: Lizardmen p. 12).`,
+        { army: u.army, page: 12,
+          x: { k: "psicologia", t: "Blood Frenzy", u: u.name, uid: u.uid,
+               f: [{ t: `${s.wounds} ferit${s.wounds === 1 ? "a" : "e"} non salvat${s.wounds === 1 ? "a" : "e"} della bestia`, f: "regola" }],
+               e: "frenetico", ok: true } });
+  }
+
+  /* gli Handler caduti in mischia restano caduti */
+  for (const tag of ["A", "B"])
+    for (const c of r.sides[tag])
+      if (c.ref && c.handlersLost){
+        c.ref.handlers = Math.max(0, MT.handlersLeft(c.ref) - c.handlersLost);
+        say(S, `${c.ref.name}: ${c.handlersLost} Handler cadut${c.handlersLost === 1 ? "o" : "i"} al posto della bestia (Beast Handlers), ne rest${c.ref.handlers === 1 ? "a" : "ano"} ${c.ref.handlers}.`,
+            { army: c.ref.army });
+      }
 
   /* le perdite, unità per unità: chi muore si dice dopo il conto */
   const caduti = [];
@@ -7962,7 +8274,62 @@ function segnaChiHaFinito(S){
   for (const a of [S.army, altro(S.army)]) if (!daSchierare(S, a)){ S.finitoPrima = a; return; }
 }
 
+/* ---- Vanguard (p. 180) ----
+   «After deployment, units with this special rule may make a Vanguard
+   move»: un movimento normale, con le manovre e senza marcia. Se tutte e
+   due le parti ne hanno, un tiro decide chi comincia e poi si alterna
+   un'unita' per volta. La mossa non e' quella del primo turno — chi l'ha
+   fatta si muove ancora — ma il testo della lista le toglie la carica
+   nel primo turno. */
+function apriAvanguardia(S){
+  if (S.avanguardiaFatta) return false;
+  S.avanguardiaFatta = true;
+  const resta = {};
+  for (const side of ["A", "B"])
+    resta[side] = inCampo(S, side).filter(u => haRegola(u, /^vanguard/i) && !isJoined(u)).map(u => u.uid);
+  const chi = ["A", "B"].filter(x => resta[x].length);
+  if (!chi.length) return false;
+  let lato = chi[0];
+  if (chi.length === 2){
+    const t = tiroAChiFaDiPiu(S, null);
+    lato = t.vince;
+    say(S, `Tutte e due le parti hanno unità con Vanguard: ${scriviTiro(S, t)}, comincia ${S.nomi[lato]} (p. 180).`,
+        { page: 180, army: lato });
+  }
+  S.army = lato;
+  S.pending = { kind: "avanguardia", lato, resta, page: 180 };
+  say(S, `Schieramento finito: prima del primo turno le mosse d'avanguardia (Vanguard, p. 180) di ` +
+         chi.map(x => resta[x].map(uid => byUid(S, uid).name).join(", ")).join(" e ") + ".",
+      { page: 180, army: lato });
+  return true;
+}
+function prossimaAvanguardia(S){
+  const p = S.pending;
+  const altro = p.lato === "A" ? "B" : "A";
+  if ((p.resta[altro] || []).length) p.lato = altro;
+  if (!(p.resta[p.lato] || []).length){
+    S.pending = null;
+    return fineSchieramento(S);
+  }
+  S.army = p.lato;
+}
+function dopoAvanguardia(S, u){
+  const p = S.pending;
+  if (!u || !p.resta[u.army] || !p.resta[u.army].includes(u.uid)) return;
+  p.resta[u.army] = p.resta[u.army].filter(x => x !== u.uid);
+  u.avanguardia = true;
+  u.moved = null;
+  prossimaAvanguardia(S);
+}
+function passaAvanguardia(S){
+  const p = S.pending;
+  p.resta[p.lato] = [];
+  prossimaAvanguardia(S);
+  return si("niente altre mosse d'avanguardia");
+}
+
 function fineSchieramento(S){
+  if (apriAvanguardia(S)) return;
   if (S.primoFisso) return iniziaBattaglia(S);
   const libro = libroPrimo(S), pg = PAGINE_PRIMO[libro];
   const t = tiroAChiFaDiPiu(S, libro === "core" ? S.finitoPrima : null);
@@ -8019,6 +8386,18 @@ function iniziaBattaglia(S){
    limite `sciami`, e finche' nessuna lista schiera Jungle Swarm non
    pesa su niente. */
 const haRegola = (u, re) => ((u && u.rules) || []).some(r => re.test(String(r)));
+
+/* Steady in the Ranks (Black Orc, Temple Guard): la fanteria pesante in
+   ordine chiuso o aperto non si scompagina quando la prende di fianco o
+   alle spalle un'unità con Forza d'Unità sotto dieci (p. 190; p. 101 per il
+   disordine). La regola la
+   porta l'unità: un capo che ce l'ha non la presta al reggimento. */
+function saldaNeiRanghi(S, u, nemico){
+  if (!haRegola(u, /^steady in the ranks/i)) return false;
+  if (troopType(u.troop).id !== "heavyInfantry") return false;
+  if (FM.formationOf(u, alive(u)) === "sciolto" || u.loose) return false;
+  return usConCapi(S, nemico) < 10;
+}
 
 function serpenti(S){
   for (const u of inCampo(S, S.army)){
@@ -8316,6 +8695,34 @@ function continuaAFuggire(S){
   }
 }
 
+/* ---- Reserve Move (Salamander Packs, catalogo Renegades) ----
+   «Closing moments of the Shooting phase in its own turn, once all
+   shooting resolves»: chi ha la regola (la maggioranza dei modelli) e
+   nella fase di movimento non ha caricato, marciato ne' e' fuggito puo'
+   fare un altro movimento normale — manovre si', marcia no. L'arbitro
+   apre la coda del tiro con le sole mosse di queste unita' (`S.riserva`);
+   chi ha gia' mosso si muove di nuovo, e alla chiusura chi non l'ha usato
+   torna com'era. */
+const riservaDi = u => haRegola(u, /^reserve move/i);
+function apriRiserva(S){
+  if (S.riserva === chiave(S)) return false;
+  const chi = inCampo(S, S.army).filter(u => riservaDi(u) && !u.fled && !u.charged && !ingaggiata(S, u) &&
+    !(u.moved && ["march", "charge", "failedCharge", "flee"].includes(u.moved.kind)) && !stupida(S, u));
+  if (!chi.length) return false;
+  S.riserva = chiave(S);
+  for (const u of chi){ u.riservista = chiave(S); u.primaDellaRiserva = u.moved || null; u.moved = null; }
+  say(S, `Fine del tiro: ${chi.map(u => u.name).join(", ")} può fare il Reserve Move, un movimento normale senza marcia.`,
+      { army: S.army });
+  return true;
+}
+function chiudiRiserva(S){
+  for (const u of S.units){
+    if (u.riservista !== chiave(S)) continue;
+    if (!u.moved) u.moved = u.primaDellaRiserva;
+    u.riservista = null; u.primaDellaRiserva = null;
+  }
+}
+
 function passo(S){
   /* «avanti» mentre si generano gli incantesimi: si tiene quello che e'
      uscito, o si prende il primo dominio dell'elenco — e lo si scrive */
@@ -8349,6 +8756,11 @@ function passo(S){
       if (!daSchierare(S)){ fineSchieramento(S); return "schieramento finito"; }
     }
     return "passa";
+  }
+  /* finito il tiro, prima di passare alla mischia, il Reserve Move */
+  if (CASELLE[S.casella] && CASELLE[S.casella].id === "tiro"){
+    if (apriRiserva(S)) return "Reserve Move";
+    chiudiRiserva(S);
   }
   /* chi si muove di quanto tira non puo' restare fermo (p. 176) */
   if (CASELLE[S.casella] && CASELLE[S.casella].id === "mosse") vaganoDaSoli(S);
@@ -8698,4 +9110,7 @@ export const interni = { indietreggia, seguire, fuggi, postoAContatto, percorso,
                          /* chi deve caricare (pp. 170, 172) */
                          impeti, deveCaricare,
                          /* trattenersi, seguire, inseguire (p. 156) */
-                         chiediInseguimento, inseguiRipiego, sfondaAvanti, mezzoTurno };
+                         chiediInseguimento, inseguiRipiego, sfondaAvanti, mezzoTurno,
+                         /* le regole speciali del 2 contro 1 */
+                         nonBlocca, coperturaDi, contrattaccoPossibile, saldaNeiRanghi,
+                         apriRiserva, chiudiRiserva, pedaggio, apriAvanguardia, opzioniRaduno, chiave };

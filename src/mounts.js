@@ -331,7 +331,7 @@ export function attackRows(u){
    senza arma sua impugna quella che la lista da' all'unita'. */
 export function herdRows(u){
   if (!u || u.mountId) return [];
-  return strikerRows(u)
+  const rows = strikerRows(u)
     .map(r => {
       const s = r.stats || {};
       return {
@@ -340,8 +340,27 @@ export function herdRows(u){
         ws: num(s.WS), s: num(s.S), i: num(s.I), a: num(s.A),
         arma: r.arma || null, regole: r.regole || [],
       };
-    })
-    .filter(r => r.a > 0);
+    });
+  const h = handlerRow(u);
+  if (h && !rows.some(r => r.crew)) rows.push(h);
+  return rows.filter(r => r.a > 0 && r.n > 0);
+}
+
+/* Beast Handlers (Salamander Packs, catalogo Renegades): «handler attacks
+   add to the war beasts'». Gli Handler non hanno una riga nella tavola
+   dei profili: i loro numeri li porta il file («Skink Handler»), e
+   quanti ne restano li tiene l'arbitro (`u.handlers`), che li toglie
+   uno per ferita con il 5+ (`handlerRolls` in `combat.js`). */
+export const hasHandlers = u => ((u && u.rules) || []).some(r => /^beast handlers/i.test(String(r)));
+export const handlersLeft = u => !hasHandlers(u) ? 0 : Math.max(0, u.handlers != null ? +u.handlers : (+u.crew || 0));
+function handlerRow(u){
+  if (!hasHandlers(u)) return null;
+  const p = (u.profiles || []).find(x => /handler/i.test(String(x.name || "")));
+  if (!p) return null;
+  const s = p.stats || {};
+  return { chi: p.name, n: handlersLeft(u), beast: false, crew: true, herd: true,
+           ws: num(s.WS), s: num(s.S), i: num(s.I), a: num(s.A),
+           arma: { name: "Hand weapon", S: "S", ap: "-", rules: "" }, regole: [] };
 }
 
 /* «su Screaming Bell (Legends: Skaven, p. 15)» */

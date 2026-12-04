@@ -55,7 +55,7 @@ export const PSYCH_RULES = [
   { id:"frenzy", re:/^frenzy/i, melee:true,
     what:"+1 Attacchi quando carica o dopo aver seguito, passa Paura, Panico e Terrore, deve caricare e non fugge" },
   { id:"bloodFrenzy", re:/^blood frenzy/i,
-    where:"diventa frenetica quando la cavalcatura ferisce: il conto dell'assalto non separa le ferite della bestia da quelle del cavaliere" },
+    where:"diventa frenetica quando la cavalcatura ferisce, e l'attacco in più è della bestia (Legends: Lizardmen p. 12): lo fa l'arbitro dopo ogni round, il conto dell'assalto del pannello no" },
   { id:"stupidity", re:/^stupidity/i,
     where:"test all'inizio del turno: la gioca la prima delle sedici caselle" },
   { id:"impetuous", re:/^impetuous/i,
@@ -77,7 +77,7 @@ export const PSYCH_RULES = [
   { id:"quellImpetuosity", re:/^quell impetuosity/i,
     where:"entro 6″ un'unità impetuosa amica ritira il test fallito: l'arbitro lo ritira, al tavolo il pannello lo ricorda e il ritiro lo tirate voi" },
   { id:"firstCharge", re:/^first charge/i,
-    where:"la prima carica riuscita della partita mette il bersaglio in disordine" },
+    where:"la prima carica della partita scompagina chi la subisce fino alla fine del combattimento (p. 169): lo fa l'arbitro" },
 ];
 
 export const psychRule = name => PSYCH_RULES.find(r => r.re.test(String(name || "").trim())) || null;
@@ -151,6 +151,11 @@ export function psychOf(u, { joined = [], now = null } = {}){
     quell:        !!own.quellImpetuosity,
     firstCharge:  !!own.firstCharge,
     bloodFrenzy:  !!own.bloodFrenzy,
+    /* No One Cares (Jungle Swarms, catalogo Renegades): «qualunque cosa
+       succeda allo sciame, le unita' amiche non fanno test di Panico».
+       E' una regola d'esercito, non di psicologia: la si legge qui
+       perche' e' la fonte del Panico a portarla, come Ignore Panic. */
+    noOneCares:   ((u && u.rules) || []).some(r => /^no one cares/i.test(String(r))),
     /* Chi e' un Elfo e chi e' un Goblin lo dice il nome o la fazione:
        il file non ha un campo per la razza. Per i Goblin il testo di
        *Ignore Goblin Panic* vuole un'unita' «fatta tutta di Goblin», e
@@ -408,6 +413,8 @@ export function panicCheck({ cause = "destroyed", me = {}, source = null, dist =
   if (c.range && (+dist || 0) > PANIC_RANGE)
     return { ...base, must:false, why: "a " + r1(dist) + "″: oltre i 6″" };
   if (source && c.id !== "casualties"){
+    if (source.noOneCares)
+      return { ...base, must:false, why:"No One Cares: a " + (src || "quello sciame") + " non bada nessuno" };
     if (me.ignorePanic && !source.ignorePanic)
       return { ...base, must:false, why:"Ignore Panic: " + (src || "quella unità") + " non ha la stessa regola" };
     if (me.ignoreGoblinPanic && source.goblin)

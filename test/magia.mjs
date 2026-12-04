@@ -40,7 +40,7 @@ ok('la firma della Magia da Battaglia e Hammerhand, 7+, in combattimento',
    (s => s.n === 0 && s.cv === 7 && s.range === 'combat' && s.type === 'assailment')(M.spell('hammerhand')));
 ok('Fireball: dardo magico 8+ a 24 pollici, 2D6 colpi a Forza 4',
    (s => s.type === 'missile' && s.cv === 8 && s.range === 24 && MG.hitsOf(s).dadi === '2D6' && MG.hitsOf(s).S === 4)(M.spell('Fireball')));
-ok('sei innesti d esercito e un incantesimo vincolato', M.grafts.length === 6 && M.bound.length === 1);
+ok('sei innesti d esercito e due incantesimi vincolati', M.grafts.length === 6 && M.bound.length === 2);
 ok('la Lore of Beasts e la Lore of Athel Loren le concede la regola dei loro maghi',
    M.graftsFor(['Lore of Beasts'])[0].spells.some(s => s.id === 'viletide') &&
    M.graftsFor(['Lore of Athel Loren'])[0].spells.some(s => s.id === 'flockOfDoom'));
@@ -51,6 +51,8 @@ ok('gli innesti li concede la regola del mago',
    M.graftsFor(['Lore Of Lustria'])[0].spells.some(s => s.id === 'apotheosis'));
 ok('il Beam of Chotec lo porta il Solar Engine, con Potere 2',
    M.boundFor(['Solar Engine'])[0].potere === 2);
+ok('Burning Alignment lo porta l Engine of the Gods: Potere 2 dalla lista, 2D6 colpi a Forza 4 infuocati',
+   (s => s && s.potere === 2 && MG.hitsOf(s).dadi === '2D6' && MG.hitsOf(s).S === 4)(M.boundFor(['Engine Of The Gods'])[0]));
 
 /* ================================================================= */
 console.log('\nil mago e i suoi incantesimi (p. 106)');

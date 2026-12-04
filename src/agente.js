@@ -198,7 +198,12 @@ export function agenteEuristico({ nome = "euristica", estro = null, piano: sopra
       if (primo("lascia"))
         return { scelta: primo("lascia"), perche: primo("lascia").why };
 
-      /* RADUNO: sempre. Non provarci non ha mai senso. */
+      /* RADUNO: sempre. Non provarci non ha mai senso — e il Rallying
+         Cry prima, perche' se fallisce il raduno di sempre resta. */
+      if (primo("grido")){
+        const r = primo("grido");
+        return { scelta: r, perche: `${r.nome} grida a ${r.contro}: ${r.why}` };
+      }
       if (primo("raduna")){
         const r = primo("raduna");
         return { scelta: r, perche: `provo a fermare ${r.nome}: ${r.why}` };
@@ -234,8 +239,13 @@ export function agenteEuristico({ nome = "euristica", estro = null, piano: sopra
       if (primo("reazione")){
         const spara = l.find(x => x.kind === "stand");
         const tieni = l.find(x => x.kind === "hold") || l[0];
-        const s = spara || tieni;
-        return { scelta: s, perche: s.kind === "stand"
+        /* il contrattacco toglie a chi carica il vantaggio della carica:
+           conviene sempre a chi lo ha */
+        const contro = l.find(x => x.kind === "contro");
+        const s = contro || spara || tieni;
+        return { scelta: s, perche: s.kind === "contro"
+          ? "contrattacco: anche noi contiamo come aver caricato"
+          : s.kind === "stand"
           ? "tengo e sparo: una raffica prima del contatto è gratis"
           : "tengo la posizione: fuggire regala il campo" };
       }

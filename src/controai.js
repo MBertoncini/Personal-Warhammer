@@ -696,7 +696,7 @@ function agganciaMano(host, p){
 const ETICHETTA = {
   primo: "Tocca a", schiera: "Schiera", unisci: "Unisci", unisciti: "Unisciti", separa: "Esci dal reggimento",
   dominio: "Dominio", tieni: "Tieni", scambia: "Scambia",
-  raduna: "Raduna", carica: "Carica", reazione: "Reagisce", avanza: "Avanza", marcia: "Marcia",
+  raduna: "Raduna", grido: "Rallying Cry", carica: "Carica", reazione: "Reagisce", avanza: "Avanza", marcia: "Marcia",
   aggira: "Aggira l’ostacolo",
   gira: "Gira", riforma: "Riforma", indietro: "Indietro", lato: "Di lato", riordina: "Riordina",
   ferma: "Resta ferma", tira: "Tira", lancia: "Lancia", dissolvi: "Dissolvi", lascia: "Lascia",
@@ -709,7 +709,8 @@ const ETICHETTA = {
 const INSEGUI = { segui: "Segue", insegui: "Insegue", trattieni: "Si trattiene", travolgi: "Sfonda" };
 /* gli Abominable Attacks sono un gesto solo con tre scelte dentro */
 const ABOMINIO = { normali: "Attacca normalmente", nutriti: "Si nutre", valanga: "Valanga di carne" };
-const REAZIONE = { hold: "tiene", stand: "tiene e tira", flee: "fugge", fleeing: "sta già fuggendo" };
+const REAZIONE = { hold: "tiene", stand: "tiene e tira", flee: "fugge", fleeing: "sta già fuggendo",
+                   contro: "contrattacca (Counter Charge)", fireFlee: "tira e fugge (Fire & Flee)" };
 
 function etichetta(x){
   const cosa = x.id === "reazione" ? `${ETICHETTA.reazione}: ${REAZIONE[x.kind] || x.kind}`

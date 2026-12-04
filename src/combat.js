@@ -26,7 +26,7 @@ import { armyFor, meleeBoosts, fleeBonus, pursuitBonus } from './armies.js';
 import * as ML from './melee.js';
 import * as SH from './shoot.js';
 import * as PS from './psych.js';
-import { attackRows, herdRows } from './mounts.js';
+import { attackRows, herdRows, handlersLeft } from './mounts.js';
 import { beastStat, splitStat } from './profiles.js';
 import { formationOf } from './formation.js';
 
@@ -351,12 +351,22 @@ export function combatant(u, over = {}){
     if (suo.value > lead.value){ lead = suo; c.ldFrom = ch.name; }
   }
   c.ldBase = crudo; c.ld = lead.value; c.ldWhy = lead.why;
+  /* gli Handler che restano a una bestia con Beast Handlers */
+  c.handlers = handlersLeft(u);
   c.feared = false;
 
   const out = Object.assign(c, over);
   if (over.frenzyA == null)
     out.frenzyA = bloodGreed(u, PS.frenzyBonus({ p: out.psych, chargedThisTurn: !!out.charged,
                                                  followedUpLastTurn: !!out.followedUp }).a);
+  /* Blood Frenzy (Legends: Lizardmen p. 12): la Frenzy la prende il
+     Carnosauro, «not its rider», e «the rider gets no +1 to its Attacks
+     characteristic». L'attacco in piu' va alla riga della bestia, che la
+     regola generale (p. 170) lascerebbe a secco. */
+  if (out.psych && out.psych.bloodFrenzy && out.frenzyA){
+    out.frenzyBeast = out.frenzyA;
+    out.frenzyA = 0;
+  }
   /* Stoic Defenders: chi e' stato caricato in questo turno lo dice chi
      chiama (`caricata`); il pannello non lo sa, e lì non vale */
   if (out.flags.stoicDefenders && out.caricata){
@@ -475,7 +485,7 @@ export function mountStrikers(c){
        (p. 170). Prima il cinghiale di un Boar Boy frenetico menava con
        due. La carica furiosa della bestia — «solo il Ripperdactyl» —
        vuole i suoi tre pollici */
-    const extra = (r.beast ? 0 : c.frenzyA || 0) + (ranIn(c) && flags.furiousCharge ? 1 : 0);
+    const extra = (r.beast ? c.frenzyBeast || 0 : c.frenzyA || 0) + (ranIn(c) && flags.furiousCharge ? 1 : 0);
     /* la riga della bestia passa dagli effetti a tempo, come il
        cavaliere: la Carica delle Zanne e' un effetto «della
        cavalcatura», e senza questo lo si vedeva scritto e non pesava */
@@ -1060,6 +1070,26 @@ export function applyWounds(side, wounds, losses = null){
    contano solo per l'overkill di un personaggio. Senza `losses` il
    conto e' quello di sempre, e le due cifre coincidono finche' c'e'
    qualcuno da ferire. */
+/* Beast Handlers (Salamander Packs, catalogo Renegades): «each unsaved
+   wound on a war beast, from any source: roll 1D6; 1-4 it loses a
+   Wound, 5+ a handler is removed instead». Entra quante ferite non
+   salvate, e con le Multiple Wounds quanto vale ciascuna; escono quelle
+   che restano alla bestia e gli Handler caduti. Finiti gli Handler, le
+   ferite vanno tutte alla bestia. */
+export const HANDLER_SAVE = 5;
+export function handlerRolls(handlers, wounds, losses = null){
+  const n = Math.max(0, +wounds || 0);
+  let left = Math.max(0, +handlers || 0), killed = 0;
+  const dice = [], keep = [];
+  for (let k = 0; k < n; k++){
+    if (left <= 0){ keep.push(k); continue; }
+    const [d] = roll(1);
+    dice.push(d);
+    if (d >= HANDLER_SAVE){ left--; killed++; } else keep.push(k);
+  }
+  return { wounds: keep.length, losses: losses ? keep.map(k => losses[k]) : null, killed, dice };
+}
+
 export function takeWounds(side, wounds, losses = null){
   const before = side.models * side.w - side.spill;
   if (!losses){
@@ -1504,7 +1534,20 @@ export function meleeFight(SA, SB, { round = 1, challenge = false } = {}){
   const land = (x, facce = null) => {
     if (!x) return;
     if (facce && facce.length) x.r.autoDice = facce;
+    /* gli Handler della bestia si prendono la ferita con il 5+ */
+    let gestori = 0;
+    if (x.def.handlers > 0 && x.r.wounds > 0){
+      const h = handlerRolls(x.def.handlers, x.r.wounds, x.r.losses);
+      x.def.handlers -= h.killed;
+      x.def.handlersLost = (x.def.handlersLost || 0) + h.killed;
+      gestori = h.killed;
+      x.r = { ...x.r, wounds: h.wounds, losses: h.losses, handlers: h,
+              notes: [...(x.r.notes || []), `Beast Handlers: ${h.dice.join(", ")} — ${h.killed} Handler cadut${h.killed === 1 ? "o" : "i"} al posto della bestia`] };
+    }
     const t = takeWounds(x.def, x.r.wounds, x.r.losses);
+    /* l'Handler tolto e' una ferita persa dalla parte, e conta nel
+       risultato come le altre (p. 152) */
+    t.lost += gestori; t.caused += gestori;
     const kills = t.kills;
     const me = x.e.host ? x.e.host.c : x.e.c;
     /* l'overkill e' «un'eccezione alla norma: di solito nel risultato

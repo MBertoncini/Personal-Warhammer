@@ -26601,5 +26601,981 @@
       "note": "Saurus Oldblood sul Carnosauro — 310 pt; 14 Saurus Warriors — 196 pt; 14 Skink Skirmishers — 70 pt; 18 Skink Skirmishers — 90 pt; 6 Jungle Swarms — 240 pt; Salamander Packs — 65 pt; Salamander Packs — 65 pt"
     },
     "formerNames": []
+  },
+  {
+    "id": "lmx8v5wi2u3be",
+    "name": "Michele 1",
+    "info": {
+      "catalogue": "Lizardmen - Renegades 2.0",
+      "forceName": "Open War",
+      "limit": 1050
+    },
+    "points": 1005,
+    "external": false,
+    "imported": "2026-12-04T10:51:40.106Z",
+    "units": [
+      {
+        "name": "Saurus Oldblood",
+        "models": 1,
+        "crew": 0,
+        "baseId": "50x100",
+        "baseW": 50,
+        "baseH": 100,
+        "frontage": 1,
+        "loose": false,
+        "pts": 316,
+        "us": 0,
+        "troop": "Behemoth (character)",
+        "unitSize": "1",
+        "stats": {
+          "M": "7",
+          "WS": "6",
+          "BS": "0",
+          "S": "5",
+          "T": "6",
+          "W": "7",
+          "I": "3",
+          "A": "5",
+          "Ld": "8"
+        },
+        "profiles": [
+          {
+            "name": "Saurus Oldblood",
+            "stats": {
+              "M": "4",
+              "WS": "6",
+              "BS": "0",
+              "S": "5",
+              "T": "5",
+              "W": "3",
+              "I": "3",
+              "A": "5",
+              "Ld": "8"
+            }
+          },
+          {
+            "name": "Carnosaur",
+            "stats": {
+              "M": "7",
+              "WS": "3",
+              "BS": "0",
+              "S": "7",
+              "T": "-",
+              "W": "-",
+              "I": "2",
+              "A": "4",
+              "Ld": "-"
+            }
+          }
+        ],
+        "mount": {
+          "id": "carnosaur",
+          "name": "Carnosaur",
+          "genere": "mostro",
+          "stats": {
+            "M": "7",
+            "WS": "3",
+            "BS": "0",
+            "S": "7",
+            "T": "-",
+            "W": "-",
+            "I": "2",
+            "A": "4",
+            "Ld": "-"
+          },
+          "row": "Carnosaur",
+          "righe": [
+            {
+              "chi": "Carnosaur",
+              "n": 1,
+              "stats": {
+                "M": "7",
+                "WS": "3",
+                "BS": "0",
+                "S": "7",
+                "T": "-",
+                "W": "-",
+                "I": "2",
+                "A": "4",
+                "Ld": "-"
+              },
+              "arma": {
+                "name": "Slashing talons",
+                "S": "S",
+                "ap": "-3",
+                "rules": ""
+              }
+            }
+          ],
+          "forzaUrto": 7,
+          "random": "",
+          "armour": 5,
+          "libro": "Legends: Lizardmen",
+          "pagina": 12,
+          "nota": "La pelle squamosa vale armatura pesante (5+). Le Ferite Multiple (D3) degli artigli valgono solo contro i mostri, e la Blood Frenzy si accende quando il Carnosauro (non il cavaliere) ferisce: tutte e due a mano."
+        },
+        "rules": [
+          "Cold Blooded",
+          "Obsidian Blades",
+          "Rallying Cry",
+          "Predatory Fighter",
+          "Armoured Hide (2)",
+          "General",
+          "Blood Frenzy",
+          "Close Order",
+          "Large Target",
+          "Stomp Attacks (2)",
+          "Swiftstride",
+          "Terror"
+        ],
+        "ruleText": {
+          "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+          "Obsidian Blades": "- **Restriction:** 1 non-magical hand weapon carried by the model, never a mount's\n- **Result:** the weapon has an Armour Piercing characteristic of -1\n  - inactive whenever the model wields a pair of hand weapons or a weapon of another kind",
+          "Rallying Cry": "- **Restriction:** character\n- **Timing:** own Command sub-phase\n- **Condition:** the character is not engaged in combat\n- **Select:** 1× friendly unit that is fleeing, within Command range (optional)\n- **Result:**\n  - The unit takes a Rally test immediately\n  - Test failed: normal rally attempt remains possible in the Rally sub-phase",
+          "Predatory Fighter": "- **Restriction:** the model only, not its mount\n- **Timing:** natural 6 on a To Hit roll in close combat\n- **Result:** +1 Attack, with its To Hit and To Wound rolls made normally\n  - such extra Attacks cannot themselves produce more",
+          "Armoured Hide (2)": "- **Restriction:** models with Armoured Hide\n- **Result:** Armour Value improves by the number in brackets after Armoured Hide, for the model and its rider\n  - No armour worn: counts as Armour Value 7+ when a rule improves Armour Value",
+          "General": "- **Select:** every friendly unit inside the Command range of your General\n- **Result:**\n  - **Inspiring Presence:** a selected unit may use the Leadership characteristic of the General in place of its own.\n  - Does not work while your General is fleeing, so rally the General before anything else.",
+          "Blood Frenzy": "- **Restriction:** this model only, not its rider; Character Mount: a Carnosaur joins an army only as a character's mount, with its points counted toward the rider's total\n- **Timing:** each time it inflicts an unsaved wound on an enemy model\n- **Result:** it gains Frenzy, even if it lost Frenzy earlier in the battle\n  - when Frenzied this way, the rider gets no +1 to its Attacks characteristic",
+          "Close Order": "Such a unit is able to form up in Close Order.",
+          "Large Target": "- **Restriction:** Large Target (Large Targets)\n- **Result:**\n  - Partial and full cover give it no benefit\n  - Line of sight to and from it passes across another unit, unless that unit is also a Large Target\n  - Shooting unit gets 1 additional rank firing at it",
+          "Stomp Attacks (2)": "- **Restriction:** a model with Stomp Attacks (X); X is often a dice roll\n- **Condition:** the attacker touches the enemy in base contact\n- **Result:** **Resolving Stomp Attacks:** carried out after every other attack in combat, Initiative 1 ones included\n  - They hit automatically.\n  - They use the attacker's unmodified Strength.",
+          "Swiftstride": "- **Restriction:** every model of the unit has Swiftstride\n- **Result:**\n  - Charge range ceiling: 3\" higher.\n  - Prior to a Charge, Flee or Pursuit roll, the unit may add +D6 to that roll (optional).",
+          "Terror": "- **Restriction:** model with Terror\n- **Result:** also causes Fear\n  - When a Terror-causing unit declares a charge, its target takes a Leadership test straight away; failing means it must Flee, passing means it chooses its charge reaction as usual. A target that cannot choose to Flee skips this test.\n  - When 1+ Terror-causing units are on the side that wins a combat: each unit on the losing side gets -1 to its Leadership characteristic for its Break test.\n  - Causing Fear gives no protection against the Fear of Terror-causing models. Models causing Terror are immune to Terror; a unit not causing it gains no immunity when a character that does joins it."
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          },
+          {
+            "name": "Cavalry Spear",
+            "range": "Combat",
+            "S": "S+1",
+            "ap": "-1",
+            "rules": "Fight in Extra Rank"
+          },
+          {
+            "name": "Slashing talons",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-3",
+            "rules": "Multiple Wounds (D3)",
+            "di": "Carnosaur"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Characters",
+        "faction": "Lizardmen - Renegades v2",
+        "armour": 2,
+        "ward": 0,
+        "regen": 0,
+        "shield": true,
+        "catId": "cmttwt5q1icif",
+        "foot": {
+          "stats": {
+            "M": "4",
+            "WS": "6",
+            "BS": "0",
+            "S": "5",
+            "T": "5",
+            "W": "3",
+            "I": "3",
+            "A": "5",
+            "Ld": "8"
+          },
+          "profiles": [
+            {
+              "name": "Saurus Oldblood",
+              "stats": {
+                "M": "4",
+                "WS": "6",
+                "BS": "0",
+                "S": "5",
+                "T": "5",
+                "W": "3",
+                "I": "3",
+                "A": "5",
+                "Ld": "8"
+              }
+            },
+            {
+              "name": "Carnosaur",
+              "stats": {
+                "M": "7",
+                "WS": "4",
+                "BS": "0",
+                "S": "7",
+                "T": "(+1)",
+                "W": "(+4)",
+                "I": "2",
+                "A": "4",
+                "Ld": "-"
+              }
+            }
+          ],
+          "mount": {
+            "name": "Carnosaur",
+            "stats": {
+              "M": "7",
+              "WS": "4",
+              "BS": "0",
+              "S": "7",
+              "T": "(+1)",
+              "W": "(+4)",
+              "I": "2",
+              "A": "4",
+              "Ld": "-"
+            }
+          },
+          "baseId": "30x30",
+          "baseW": 30,
+          "baseH": 30,
+          "troop": "Heavy infantry",
+          "slot": "Characters",
+          "frontage": 1,
+          "loose": false,
+          "rules": [
+            "Cold Blooded",
+            "Obsidian Blades",
+            "Rallying Cry",
+            "Predatory Fighter",
+            "Armoured Hide (2)",
+            "General",
+            "Blood Frenzy",
+            "Close Order",
+            "Large Target",
+            "Stomp Attacks (2)",
+            "Swiftstride",
+            "Terror"
+          ],
+          "ruleText": {
+            "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+            "Obsidian Blades": "- **Restriction:** 1 non-magical hand weapon carried by the model, never a mount's\n- **Result:** the weapon has an Armour Piercing characteristic of -1\n  - inactive whenever the model wields a pair of hand weapons or a weapon of another kind",
+            "Rallying Cry": "- **Restriction:** character\n- **Timing:** own Command sub-phase\n- **Condition:** the character is not engaged in combat\n- **Select:** 1× friendly unit that is fleeing, within Command range (optional)\n- **Result:**\n  - The unit takes a Rally test immediately\n  - Test failed: normal rally attempt remains possible in the Rally sub-phase",
+            "Predatory Fighter": "- **Restriction:** the model only, not its mount\n- **Timing:** natural 6 on a To Hit roll in close combat\n- **Result:** +1 Attack, with its To Hit and To Wound rolls made normally\n  - such extra Attacks cannot themselves produce more",
+            "Armoured Hide (2)": "- **Restriction:** models with Armoured Hide\n- **Result:** Armour Value improves by the number in brackets after Armoured Hide, for the model and its rider\n  - No armour worn: counts as Armour Value 7+ when a rule improves Armour Value",
+            "General": "- **Select:** every friendly unit inside the Command range of your General\n- **Result:**\n  - **Inspiring Presence:** a selected unit may use the Leadership characteristic of the General in place of its own.\n  - Does not work while your General is fleeing, so rally the General before anything else.",
+            "Blood Frenzy": "- **Restriction:** this model only, not its rider; Character Mount: a Carnosaur joins an army only as a character's mount, with its points counted toward the rider's total\n- **Timing:** each time it inflicts an unsaved wound on an enemy model\n- **Result:** it gains Frenzy, even if it lost Frenzy earlier in the battle\n  - when Frenzied this way, the rider gets no +1 to its Attacks characteristic",
+            "Close Order": "Such a unit is able to form up in Close Order.",
+            "Large Target": "- **Restriction:** Large Target (Large Targets)\n- **Result:**\n  - Partial and full cover give it no benefit\n  - Line of sight to and from it passes across another unit, unless that unit is also a Large Target\n  - Shooting unit gets 1 additional rank firing at it",
+            "Stomp Attacks (2)": "- **Restriction:** a model with Stomp Attacks (X); X is often a dice roll\n- **Condition:** the attacker touches the enemy in base contact\n- **Result:** **Resolving Stomp Attacks:** carried out after every other attack in combat, Initiative 1 ones included\n  - They hit automatically.\n  - They use the attacker's unmodified Strength.",
+            "Swiftstride": "- **Restriction:** every model of the unit has Swiftstride\n- **Result:**\n  - Charge range ceiling: 3\" higher.\n  - Prior to a Charge, Flee or Pursuit roll, the unit may add +D6 to that roll (optional).",
+            "Terror": "- **Restriction:** model with Terror\n- **Result:** also causes Fear\n  - When a Terror-causing unit declares a charge, its target takes a Leadership test straight away; failing means it must Flee, passing means it chooses its charge reaction as usual. A target that cannot choose to Flee skips this test.\n  - When 1+ Terror-causing units are on the side that wins a combat: each unit on the losing side gets -1 to its Leadership characteristic for its Break test.\n  - Causing Fear gives no protection against the Fear of Terror-causing models. Models causing Terror are immune to Terror; a unit not causing it gains no immunity when a character that does joins it."
+          },
+          "weapons": [
+            {
+              "name": "Hand Weapon",
+              "range": "Combat",
+              "S": "S",
+              "ap": "-",
+              "rules": "-"
+            },
+            {
+              "name": "Cavalry Spear",
+              "range": "Combat",
+              "S": "S+1",
+              "ap": "-1",
+              "rules": "Fight in Extra Rank"
+            },
+            {
+              "name": "Slashing talons",
+              "range": "Combat",
+              "S": "S",
+              "ap": "-3",
+              "rules": "Multiple Wounds (D3)"
+            }
+          ],
+          "maxRange": 0,
+          "armour": 2,
+          "ward": 0,
+          "us": 4,
+          "models": 1
+        },
+        "mountId": "carnosaur",
+        "mountFromFile": true,
+        "mountPts": 0
+      },
+      {
+        "name": "Jungle Swarms",
+        "models": 4,
+        "crew": 0,
+        "baseId": "40x40",
+        "baseW": 40,
+        "baseH": 40,
+        "frontage": 2,
+        "loose": true,
+        "pts": 160,
+        "us": 12,
+        "troop": "Swarms",
+        "unitSize": "3+",
+        "stats": {
+          "M": "5",
+          "WS": "3",
+          "BS": "0",
+          "S": "2",
+          "T": "2",
+          "W": "5",
+          "I": "1",
+          "A": "5",
+          "Ld": "5"
+        },
+        "profiles": [
+          {
+            "name": "Jungle Swarms",
+            "stats": {
+              "M": "5",
+              "WS": "3",
+              "BS": "0",
+              "S": "2",
+              "T": "2",
+              "W": "5",
+              "I": "1",
+              "A": "5",
+              "Ld": "5"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Cold Blooded",
+          "Immune To Psychology",
+          "Loner",
+          "Move Through Cover",
+          "Poisoned Attacks",
+          "Skirmishers",
+          "Unbreakable",
+          "Vanguard",
+          "Insignificant",
+          "No One Cares",
+          "Undisciplined"
+        ],
+        "ruleText": {
+          "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+          "Immune To Psychology": "- **Restriction:** unit with a majority of Immune to Psychology models\n- **Result:**\n  - Passes Fear, Panic and Terror tests automatically\n  - Cannot choose Flee as a charge reaction\n  - Leadership tests not named here are unaffected",
+          "Loner": "- **Restriction:** Loner\n- **Result:**\n  - A character with Loner cannot be General; it joins only units with Loner\n  - Units with Loner cannot be joined by characters lacking it",
+          "Move Through Cover": "- **Timing:** terrain crossing that is difficult or dangerous, and Dangerous Terrain tests\n- **Result:**\n  - bearers take no Movement characteristic modifier from that terrain\n  - Dangerous Terrain tests: a bearer may re-roll each 1 (optional)",
+          "Poisoned Attacks": "- **Restriction:** model with Poisoned Attacks\n- **Condition:** natural 6 on a roll To Hit; does not work if a hit roll of 7+ is needed or the attack hits automatically\n- **Result:** +2 on the roll To Wound for that hit (optional)\n  - Valid in shooting and combat unless stated otherwise\n  - Excluded: the model's own spells, attacks from magic weapons",
+          "Skirmishers": "Such a unit is allowed to take up a Skirmish formation.",
+          "Unbreakable": "- **Restriction:** Unbreakable unit\n- **Timing:** it is defeated in a round of combat\n- **Result:** no Break test is taken; it simply Gives Ground\n  - A character that is not Unbreakable cannot join an Unbreakable unit, nor the other way round.",
+          "Vanguard": "- **Timing:** once deployment is finished\n- **Result:** each unit with Vanguard makes a Vanguard move (optional)\n  - Moves per Basic Movement rules; may manoeuvre, may not march\n  - Both armies have Vanguard units: roll-off, winner moves first, then sides alternate 1 unit at a time\n  - A unit that made a Vanguard move may not declare a charge in its first turn",
+          "Insignificant": "- **Restriction:** Swarms\n- **Result:**\n  - a line of sight may be traced over a swarm as if nothing stood there\n  - when checking whether an enemy character may be targeted, swarms are ignored",
+          "No One Cares": "- **Restriction:** Swarms\n- **Result:** whatever happens to a swarm, it causes no Panic among friendly units",
+          "Undisciplined": "- **Restriction:** unit with this rule\n- **Result:** the army's General cannot lend it Inspiring Presence, and a Battle Standard cannot lend it \"Hold your Ground\""
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Core",
+        "faction": "Lizardmen - Renegades v2",
+        "armour": 0,
+        "ward": 0,
+        "regen": 0,
+        "catId": "cmwxczuih8oqd"
+      },
+      {
+        "name": "Saurus Warriors",
+        "models": 15,
+        "crew": 0,
+        "baseId": "30x30",
+        "baseW": 30,
+        "baseH": 30,
+        "frontage": 5,
+        "loose": false,
+        "pts": 207,
+        "us": 15,
+        "troop": "Heavy infantry",
+        "unitSize": "10+",
+        "stats": {
+          "M": "4",
+          "WS": "3",
+          "BS": "0",
+          "S": "4",
+          "T": "4",
+          "W": "1",
+          "I": "1",
+          "A": "2",
+          "Ld": "8"
+        },
+        "profiles": [
+          {
+            "name": "Saurus Warrior",
+            "stats": {
+              "M": "4",
+              "WS": "3",
+              "BS": "0",
+              "S": "4",
+              "T": "4",
+              "W": "1",
+              "I": "1",
+              "A": "2",
+              "Ld": "8"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Close Order",
+          "Cold Blooded",
+          "Obsidian Blades",
+          "Predatory Fighter",
+          "Armoured Hide (2)",
+          "Press of Battle",
+          "Massed Infantry",
+          "Parry",
+          "Steady in the Ranks"
+        ],
+        "ruleText": {
+          "Close Order": "Such a unit is able to form up in Close Order.",
+          "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+          "Obsidian Blades": "- **Restriction:** 1 non-magical hand weapon carried by the model, never a mount's\n- **Result:** the weapon has an Armour Piercing characteristic of -1\n  - inactive whenever the model wields a pair of hand weapons or a weapon of another kind",
+          "Predatory Fighter": "- **Restriction:** the model only, not its mount\n- **Timing:** natural 6 on a To Hit roll in close combat\n- **Result:** +1 Attack, with its To Hit and To Wound rolls made normally\n  - such extra Attacks cannot themselves produce more",
+          "Armoured Hide (2)": "- **Restriction:** models with Armoured Hide\n- **Result:** Armour Value improves by the number in brackets after Armoured Hide, for the model and its rider\n  - No armour worn: counts as Armour Value 7+ when a rule improves Armour Value",
+          "Press of Battle": "- **Restriction:** Unit with this rule, arrayed in combat order\n- **Condition:** It did not charge this turn\n- **Result:** Its fighting rank counts as 2 ranks deep\n  - Models directly behind, in base contact with a model of the actual fighting rank, also count as in the fighting rank",
+          "Massed Infantry": "- **Restriction:** Side fielding at least one unit with this rule\n- **Condition:** When combat results are tallied, that side's Unit Strength is the greater\n- **Result:** It may claim +1 combat result point",
+          "Parry": "- **Restriction:** Model with this rule, carrying a hand weapon plus shield\n- **Condition:** In close combat, and opting to use that weapon and shield combination\n- **Result:** armour value +1, capped at 3+",
+          "Steady in the Ranks": "- **Restriction:** heavy infantry unit arrayed in Close Order or Open Order formation\n- **Condition:** an enemy unit with a Unit Strength under 10 engages it in the flank or rear\n- **Result:** it does not become Disrupted"
+        },
+        "command": {
+          "standard": true,
+          "musician": true,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          },
+          {
+            "name": "Thrusting Spear",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "Fight in Extra Rank"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Core",
+        "faction": "Lizardmen - Renegades v2",
+        "armour": 4,
+        "ward": 0,
+        "regen": 0,
+        "shield": true,
+        "catId": "cmtl5rksor06z"
+      },
+      {
+        "name": "Skink Skirmishers",
+        "models": 12,
+        "crew": 0,
+        "baseId": "25x25",
+        "baseW": 25,
+        "baseH": 25,
+        "frontage": 6,
+        "loose": true,
+        "pts": 72,
+        "us": 12,
+        "troop": "Regular infantry",
+        "unitSize": "10+",
+        "stats": {
+          "M": "6",
+          "WS": "2",
+          "BS": "3",
+          "S": "3",
+          "T": "2",
+          "W": "1",
+          "I": "4",
+          "A": "1",
+          "Ld": "5"
+        },
+        "profiles": [
+          {
+            "name": "Skink",
+            "stats": {
+              "M": "6",
+              "WS": "2",
+              "BS": "3",
+              "S": "3",
+              "T": "2",
+              "W": "1",
+              "I": "4",
+              "A": "1",
+              "Ld": "5"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Aquatic",
+          "Cold Blooded",
+          "Move Through Cover",
+          "Poisoned Attacks (javelins only)",
+          "Skirmishers",
+          "Press of Battle",
+          "Massed Infantry",
+          "Parry"
+        ],
+        "ruleText": {
+          "Aquatic": "- **Restriction:** models with this rule\n- **Condition:** the players agree before the game which terrain counts as a 'Water feature' (shallow streams, fords, swamps, fast rivers, ponds, lakes)\n- **Result:** such terrain counts as Open Ground for them\n  - a unit with ≥50% of its models in a 'water feature' gains partial cover",
+          "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+          "Move Through Cover": "- **Timing:** terrain crossing that is difficult or dangerous, and Dangerous Terrain tests\n- **Result:**\n  - bearers take no Movement characteristic modifier from that terrain\n  - Dangerous Terrain tests: a bearer may re-roll each 1 (optional)",
+          "Poisoned Attacks (javelins only)": "- **Restriction:** model with Poisoned Attacks\n- **Condition:** natural 6 on a roll To Hit; does not work if a hit roll of 7+ is needed or the attack hits automatically\n- **Result:** +2 on the roll To Wound for that hit (optional)\n  - Valid in shooting and combat unless stated otherwise\n  - Excluded: the model's own spells, attacks from magic weapons",
+          "Skirmishers": "Such a unit is allowed to take up a Skirmish formation.",
+          "Press of Battle": "- **Restriction:** Unit with this rule, arrayed in combat order\n- **Condition:** It did not charge this turn\n- **Result:** Its fighting rank counts as 2 ranks deep\n  - Models directly behind, in base contact with a model of the actual fighting rank, also count as in the fighting rank",
+          "Massed Infantry": "- **Restriction:** Side fielding at least one unit with this rule\n- **Condition:** When combat results are tallied, that side's Unit Strength is the greater\n- **Result:** It may claim +1 combat result point",
+          "Parry": "- **Restriction:** Model with this rule, carrying a hand weapon plus shield\n- **Condition:** In close combat, and opting to use that weapon and shield combination\n- **Result:** armour value +1, capped at 3+"
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          },
+          {
+            "name": "Javelin",
+            "range": "12\"",
+            "S": "S",
+            "ap": "-",
+            "rules": "Move & Shoot, Quick Shot"
+          }
+        ],
+        "maxRange": 12,
+        "slot": "Core",
+        "faction": "Lizardmen - Renegades v2",
+        "armour": 5,
+        "ward": 0,
+        "regen": 0,
+        "shield": true,
+        "catId": "cmtl5rlxm62jk"
+      },
+      {
+        "name": "Skink Skirmishers",
+        "models": 10,
+        "crew": 0,
+        "baseId": "25x25",
+        "baseW": 25,
+        "baseH": 25,
+        "frontage": 5,
+        "loose": true,
+        "pts": 60,
+        "us": 10,
+        "troop": "Regular infantry",
+        "unitSize": "10+",
+        "stats": {
+          "M": "6",
+          "WS": "2",
+          "BS": "3",
+          "S": "3",
+          "T": "2",
+          "W": "1",
+          "I": "4",
+          "A": "1",
+          "Ld": "5"
+        },
+        "profiles": [
+          {
+            "name": "Skink",
+            "stats": {
+              "M": "6",
+              "WS": "2",
+              "BS": "3",
+              "S": "3",
+              "T": "2",
+              "W": "1",
+              "I": "4",
+              "A": "1",
+              "Ld": "5"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Aquatic",
+          "Cold Blooded",
+          "Move Through Cover",
+          "Poisoned Attacks (javelins only)",
+          "Skirmishers",
+          "Press of Battle",
+          "Massed Infantry",
+          "Parry"
+        ],
+        "ruleText": {
+          "Aquatic": "- **Restriction:** models with this rule\n- **Condition:** the players agree before the game which terrain counts as a 'Water feature' (shallow streams, fords, swamps, fast rivers, ponds, lakes)\n- **Result:** such terrain counts as Open Ground for them\n  - a unit with ≥50% of its models in a 'water feature' gains partial cover",
+          "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+          "Move Through Cover": "- **Timing:** terrain crossing that is difficult or dangerous, and Dangerous Terrain tests\n- **Result:**\n  - bearers take no Movement characteristic modifier from that terrain\n  - Dangerous Terrain tests: a bearer may re-roll each 1 (optional)",
+          "Poisoned Attacks (javelins only)": "- **Restriction:** model with Poisoned Attacks\n- **Condition:** natural 6 on a roll To Hit; does not work if a hit roll of 7+ is needed or the attack hits automatically\n- **Result:** +2 on the roll To Wound for that hit (optional)\n  - Valid in shooting and combat unless stated otherwise\n  - Excluded: the model's own spells, attacks from magic weapons",
+          "Skirmishers": "Such a unit is allowed to take up a Skirmish formation.",
+          "Press of Battle": "- **Restriction:** Unit with this rule, arrayed in combat order\n- **Condition:** It did not charge this turn\n- **Result:** Its fighting rank counts as 2 ranks deep\n  - Models directly behind, in base contact with a model of the actual fighting rank, also count as in the fighting rank",
+          "Massed Infantry": "- **Restriction:** Side fielding at least one unit with this rule\n- **Condition:** When combat results are tallied, that side's Unit Strength is the greater\n- **Result:** It may claim +1 combat result point",
+          "Parry": "- **Restriction:** Model with this rule, carrying a hand weapon plus shield\n- **Condition:** In close combat, and opting to use that weapon and shield combination\n- **Result:** armour value +1, capped at 3+"
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          },
+          {
+            "name": "Javelin",
+            "range": "12\"",
+            "S": "S",
+            "ap": "-",
+            "rules": "Move & Shoot, Quick Shot"
+          }
+        ],
+        "maxRange": 12,
+        "slot": "Core",
+        "faction": "Lizardmen - Renegades v2",
+        "armour": 5,
+        "ward": 0,
+        "regen": 0,
+        "shield": true,
+        "catId": "cmtl5rlxm62jk"
+      },
+      {
+        "name": "Skink Skirmishers",
+        "models": 10,
+        "crew": 0,
+        "baseId": "25x25",
+        "baseW": 25,
+        "baseH": 25,
+        "frontage": 5,
+        "loose": true,
+        "pts": 60,
+        "us": 10,
+        "troop": "Regular infantry",
+        "unitSize": "10+",
+        "stats": {
+          "M": "6",
+          "WS": "2",
+          "BS": "3",
+          "S": "3",
+          "T": "2",
+          "W": "1",
+          "I": "4",
+          "A": "1",
+          "Ld": "5"
+        },
+        "profiles": [
+          {
+            "name": "Skink",
+            "stats": {
+              "M": "6",
+              "WS": "2",
+              "BS": "3",
+              "S": "3",
+              "T": "2",
+              "W": "1",
+              "I": "4",
+              "A": "1",
+              "Ld": "5"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Aquatic",
+          "Cold Blooded",
+          "Move Through Cover",
+          "Poisoned Attacks (javelins only)",
+          "Skirmishers",
+          "Press of Battle",
+          "Massed Infantry",
+          "Parry"
+        ],
+        "ruleText": {
+          "Aquatic": "- **Restriction:** models with this rule\n- **Condition:** the players agree before the game which terrain counts as a 'Water feature' (shallow streams, fords, swamps, fast rivers, ponds, lakes)\n- **Result:** such terrain counts as Open Ground for them\n  - a unit with ≥50% of its models in a 'water feature' gains partial cover",
+          "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+          "Move Through Cover": "- **Timing:** terrain crossing that is difficult or dangerous, and Dangerous Terrain tests\n- **Result:**\n  - bearers take no Movement characteristic modifier from that terrain\n  - Dangerous Terrain tests: a bearer may re-roll each 1 (optional)",
+          "Poisoned Attacks (javelins only)": "- **Restriction:** model with Poisoned Attacks\n- **Condition:** natural 6 on a roll To Hit; does not work if a hit roll of 7+ is needed or the attack hits automatically\n- **Result:** +2 on the roll To Wound for that hit (optional)\n  - Valid in shooting and combat unless stated otherwise\n  - Excluded: the model's own spells, attacks from magic weapons",
+          "Skirmishers": "Such a unit is allowed to take up a Skirmish formation.",
+          "Press of Battle": "- **Restriction:** Unit with this rule, arrayed in combat order\n- **Condition:** It did not charge this turn\n- **Result:** Its fighting rank counts as 2 ranks deep\n  - Models directly behind, in base contact with a model of the actual fighting rank, also count as in the fighting rank",
+          "Massed Infantry": "- **Restriction:** Side fielding at least one unit with this rule\n- **Condition:** When combat results are tallied, that side's Unit Strength is the greater\n- **Result:** It may claim +1 combat result point",
+          "Parry": "- **Restriction:** Model with this rule, carrying a hand weapon plus shield\n- **Condition:** In close combat, and opting to use that weapon and shield combination\n- **Result:** armour value +1, capped at 3+"
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          },
+          {
+            "name": "Javelin",
+            "range": "12\"",
+            "S": "S",
+            "ap": "-",
+            "rules": "Move & Shoot, Quick Shot"
+          }
+        ],
+        "maxRange": 12,
+        "slot": "Core",
+        "faction": "Lizardmen - Renegades v2",
+        "armour": 5,
+        "ward": 0,
+        "regen": 0,
+        "shield": true,
+        "catId": "cmtl5rlxm62jk"
+      },
+      {
+        "name": "Salamander Packs",
+        "models": 1,
+        "crew": 3,
+        "baseId": "custom",
+        "baseW": 50,
+        "baseH": 75,
+        "frontage": 1,
+        "loose": true,
+        "pts": 65,
+        "us": 1,
+        "troop": "War beasts",
+        "unitSize": "1+",
+        "stats": {
+          "M": "6",
+          "WS": "3",
+          "BS": "3",
+          "S": "5",
+          "T": "4",
+          "W": "3",
+          "I": "4",
+          "A": "2",
+          "Ld": "4"
+        },
+        "profiles": [
+          {
+            "name": "Salamander",
+            "stats": {
+              "M": "6",
+              "WS": "3",
+              "BS": "3",
+              "S": "5",
+              "T": "4",
+              "W": "3",
+              "I": "4",
+              "A": "2",
+              "Ld": "4"
+            }
+          },
+          {
+            "name": "Skink Handler",
+            "stats": {
+              "M": "6",
+              "WS": "2",
+              "BS": "-",
+              "S": "3",
+              "T": "-",
+              "W": "-",
+              "I": "4",
+              "A": "1",
+              "Ld": "-"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Aquatic",
+          "Beast Handlers",
+          "Cold Blooded",
+          "Fear",
+          "Reserve Move",
+          "Skirmishers",
+          "Undisciplined"
+        ],
+        "ruleText": {
+          "Aquatic": "- **Restriction:** models with this rule\n- **Condition:** the players agree before the game which terrain counts as a 'Water feature' (shallow streams, fords, swamps, fast rivers, ponds, lakes)\n- **Result:** such terrain counts as Open Ground for them\n  - a unit with ≥50% of its models in a 'water feature' gains partial cover",
+          "Beast Handlers": "- **Restriction:** unit with war beasts, each accompanied by handler models\n- **Result:** handlers\n  - deployment: put them anywhere ≤1\" of the war beasts; if they obstruct movement or line of sight, shift them aside\n  - war beast ignores Undisciplined while any handler is left\n  - close combat: handler attacks add to the war beasts'; with several war beasts, split them as evenly as possible\n  - each unsaved wound on a war beast, from any source: roll 1D6; 1-4 it loses a Wound, 5+ a handler is removed instead\n  - if all war beasts leave play, handlers leave too",
+          "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+          "Fear": "- **Restriction:** models with Fear\n- **Result:** the model causes Fear\n  - Any unit declaring a charge on an enemy unit that causes Fear and has higher Unit Strength: Leadership test first; failed: it does not move, no charge, counts as a failed charge; passed: charges normally\n  - Any unit in close combat against an enemy unit causing Fear with higher Unit Strength, at the moment its combat is picked in a Choose & Fight Combat sub-phase: Leadership test; failed: models aiming attacks at the Fear-causing enemy get -1 To Hit\n  - A unit takes at most 1 Fear test per turn\n  - Models causing Fear are immune to it\n  - A unit not causing Fear gains no immunity from a Fear-causing character that joins it",
+          "Reserve Move": "- **Restriction:** a unit where most models have Reserve Move\n- **Timing:** closing moments of the Shooting phase in its own turn, once all shooting resolves\n- **Condition:** it did not charge, march or flee earlier in the Movement phase\n- **Result:** a Reserve move (optional)\n  - Handled as Basic Movement; manoeuvres work as usual, but no march.",
+          "Skirmishers": "Such a unit is allowed to take up a Skirmish formation.",
+          "Undisciplined": "- **Restriction:** unit with this rule\n- **Result:** the army's General cannot lend it Inspiring Presence, and a Battle Standard cannot lend it \"Hold your Ground\""
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          },
+          {
+            "name": "Wicked claws",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-2",
+            "rules": "-"
+          },
+          {
+            "name": "Fiery breath",
+            "range": "0\"",
+            "S": "4",
+            "ap": "-1",
+            "rules": "Column of Fire, Cumbersome, Flaming Attacks, Move & Shoot"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Rare",
+        "faction": "Lizardmen - Renegades v2",
+        "armour": 4,
+        "ward": 0,
+        "regen": 0,
+        "catId": "cmwxd090wsu10"
+      },
+      {
+        "name": "Salamander Packs",
+        "models": 1,
+        "crew": 3,
+        "baseId": "custom",
+        "baseW": 50,
+        "baseH": 75,
+        "frontage": 1,
+        "loose": true,
+        "pts": 65,
+        "us": 1,
+        "troop": "War beasts",
+        "unitSize": "1+",
+        "stats": {
+          "M": "6",
+          "WS": "3",
+          "BS": "3",
+          "S": "5",
+          "T": "4",
+          "W": "3",
+          "I": "4",
+          "A": "2",
+          "Ld": "4"
+        },
+        "profiles": [
+          {
+            "name": "Salamander",
+            "stats": {
+              "M": "6",
+              "WS": "3",
+              "BS": "3",
+              "S": "5",
+              "T": "4",
+              "W": "3",
+              "I": "4",
+              "A": "2",
+              "Ld": "4"
+            }
+          },
+          {
+            "name": "Skink Handler",
+            "stats": {
+              "M": "6",
+              "WS": "2",
+              "BS": "-",
+              "S": "3",
+              "T": "-",
+              "W": "-",
+              "I": "4",
+              "A": "1",
+              "Ld": "-"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Aquatic",
+          "Beast Handlers",
+          "Cold Blooded",
+          "Fear",
+          "Reserve Move",
+          "Skirmishers",
+          "Undisciplined"
+        ],
+        "ruleText": {
+          "Aquatic": "- **Restriction:** models with this rule\n- **Condition:** the players agree before the game which terrain counts as a 'Water feature' (shallow streams, fords, swamps, fast rivers, ponds, lakes)\n- **Result:** such terrain counts as Open Ground for them\n  - a unit with ≥50% of its models in a 'water feature' gains partial cover",
+          "Beast Handlers": "- **Restriction:** unit with war beasts, each accompanied by handler models\n- **Result:** handlers\n  - deployment: put them anywhere ≤1\" of the war beasts; if they obstruct movement or line of sight, shift them aside\n  - war beast ignores Undisciplined while any handler is left\n  - close combat: handler attacks add to the war beasts'; with several war beasts, split them as evenly as possible\n  - each unsaved wound on a war beast, from any source: roll 1D6; 1-4 it loses a Wound, 5+ a handler is removed instead\n  - if all war beasts leave play, handlers leave too",
+          "Cold Blooded": "- **Restriction:** models with this rule (Lizardmen)\n- **Timing:** whenever a Leadership Test or Break Test is required\n- **Result:** you may add one D6 to the roll and drop the highest die",
+          "Fear": "- **Restriction:** models with Fear\n- **Result:** the model causes Fear\n  - Any unit declaring a charge on an enemy unit that causes Fear and has higher Unit Strength: Leadership test first; failed: it does not move, no charge, counts as a failed charge; passed: charges normally\n  - Any unit in close combat against an enemy unit causing Fear with higher Unit Strength, at the moment its combat is picked in a Choose & Fight Combat sub-phase: Leadership test; failed: models aiming attacks at the Fear-causing enemy get -1 To Hit\n  - A unit takes at most 1 Fear test per turn\n  - Models causing Fear are immune to it\n  - A unit not causing Fear gains no immunity from a Fear-causing character that joins it",
+          "Reserve Move": "- **Restriction:** a unit where most models have Reserve Move\n- **Timing:** closing moments of the Shooting phase in its own turn, once all shooting resolves\n- **Condition:** it did not charge, march or flee earlier in the Movement phase\n- **Result:** a Reserve move (optional)\n  - Handled as Basic Movement; manoeuvres work as usual, but no march.",
+          "Skirmishers": "Such a unit is allowed to take up a Skirmish formation.",
+          "Undisciplined": "- **Restriction:** unit with this rule\n- **Result:** the army's General cannot lend it Inspiring Presence, and a Battle Standard cannot lend it \"Hold your Ground\""
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          },
+          {
+            "name": "Wicked claws",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-2",
+            "rules": "-"
+          },
+          {
+            "name": "Fiery breath",
+            "range": "0\"",
+            "S": "4",
+            "ap": "-1",
+            "rules": "Column of Fire, Cumbersome, Flaming Attacks, Move & Shoot"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Rare",
+        "faction": "Lizardmen - Renegades v2",
+        "armour": 4,
+        "ward": 0,
+        "regen": 0,
+        "catId": "cmwxd090wsu10"
+      }
+    ]
   }
 ]
