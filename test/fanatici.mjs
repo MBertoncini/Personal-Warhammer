@@ -82,7 +82,9 @@ console.log('\nnel Laboratorio');
   ok('due Fanatici costano 50 punti in più, come nel file di Kevin', con.pts === senza.pts + 50 && con.pts === 140);
   ok('e portano le loro regole', AR.fanaticiDi(con) === 2 && !AR.fanaticiDi(senza) &&
      !senza.rules.some(r => /fanatic/i.test(r)));
-  const catalogo = dati('catalogo.json');
+  /* la vetrina vera cambia: adesso ci sono anche i due Fanatici di
+     Michele. La prova parte da una vetrina senza, e li aggiunge lei */
+  const catalogo = dati('catalogo.json').filter(c => !/fanatic/i.test(c.name));
   const S0 = spazio('og', { pool: 'collezione', punti: 1000, catalogo });
   ok('con la collezione, senza Fanatici in vetrina non se ne mettono', S0.voci.find(v => v.k === 'nightGoblins').opz.fan.join() === '0');
   const S1 = spazio('og', { pool: 'collezione', punti: 1000,

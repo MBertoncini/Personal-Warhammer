@@ -24343,7 +24343,7 @@
       "forceName": "Open War",
       "limit": 500
     },
-    "points": 1049,
+    "points": 1047,
     "external": false,
     "imported": "2026-11-26T10:44:18.408Z",
     "units": [
@@ -25700,26 +25700,6 @@
         "ward": 0,
         "regen": 0,
         "catId": "cmtl5rcrcmk1x"
-      },
-      {
-        "name": "Night Goblin Fanatics",
-        "models": 50,
-        "crew": 0,
-        "baseId": "25x25",
-        "baseW": 25,
-        "baseH": 25,
-        "frontage": 5,
-        "loose": false,
-        "pts": 2,
-        "us": 0,
-        "troop": "",
-        "unitSize": "",
-        "stats": null,
-        "rules": [],
-        "weapons": [],
-        "maxRange": 0,
-        "slot": "",
-        "faction": ""
       }
     ],
     "prep": {
