@@ -63,7 +63,7 @@ import { TERRAIN } from './terrain.js';
 import * as TR from './terrain.js';
 import * as SG from './sight.js';
 import * as MN from './minacce.js';
-import { objectiveHolder, OBJECTIVE_RANGE, OBJECTIVE_US } from './battlemarch.js';
+import { objectiveHolder, OBJECTIVE_RANGE, OBJECTIVE_US, FORTUNES } from './battlemarch.js';
 
 /* ============================================================
    0 · QUELLO CHE QUESTO ARBITRO NON FA
@@ -256,6 +256,12 @@ export function newBattle({ A, B, scenario = "bm-strada", def = null, nomi = nul
                             primo = "tira" } = {}){
   const sc = def || SCENARIOS[scenario] || SCENARIOS["bm-strada"];
   const formato = VC.formatFor(sc);
+  /* Il Caso della Guerra deciso prima di cominciare (Battle March p. 41):
+     uno scenario che vuole i tesori pesanti scrive `chaos: ["tesori"]`
+     nella sua scheda, e da li' un tesoro vale 20 e un landmark 50 per
+     tutta la partita. Il libro l'esito lo fa tirare dal secondo turno;
+     fissarlo all'inizio e' una regola della casa, e la scheda lo dice. */
+  const chaos = Array.isArray(sc.chaos) ? sc.chaos.filter(c => typeof c === "string") : [];
   const lunga = durata === "breakpoint" || durata === "fixed" || durata === "bm" ? durata : VC.defaultLength(formato);
   const [tw, th] = sc.table;
   const W = tw * MM, H = th * MM;
@@ -307,7 +313,7 @@ export function newBattle({ A, B, scenario = "bm-strada", def = null, nomi = nul
     primoFisso: primo === "A" || primo === "B",
     chiSchiera: primo === "A" || primo === "B" ? primo : null,
     finitoPrima: null, tiriPrimo: [],
-    formato, durata: lunga, rounds: VC.roundsFor(lunga) || null, finita: false, esito: null,
+    formato, chaos, durata: lunga, rounds: VC.roundsFor(lunga, chaos) || null, finita: false, esito: null,
     /* chi teneva gli obiettivi alla fine di ogni turno di giocatore:
        e' la forma che `VC.objectivePoints` somma */
     fineTurni: [],
@@ -1881,7 +1887,7 @@ export function valuta(S, army, pesi = PESI){
 
   const pezzi = (S.sc.terrain || []).filter(t => OBIETTIVI[t.kind]);
   if (pezzi.length){
-    const b = VC.bonuses(S.formato || VC.formatFor(S.sc));
+    const b = VC.bonuses(S.formato || VC.formatFor(S.sc), S.chaos);
     const ob = obiettivi(S);
     /* quanto una parte ci sta arrivando: la sua unita' migliore, a
        uno se e' gia' dentro la portata, a zero se le servono piu' di due
@@ -2310,7 +2316,7 @@ const perMarcia = (S, u) => inColonna(S, u) ? 3 : 2;
    gia' nel posto d'arrivo: entro tre pollici, Forza d'Unita' 5, e il
    piu' vicino. */
 const pezziObiettivo = S => {
-  const b = VC.bonuses(S.formato || VC.formatFor(S.sc));
+  const b = VC.bonuses(S.formato || VC.formatFor(S.sc), S.chaos);
   /* `i` e' il posto nell'elenco di `obiettivi`, che conta solo i pezzi obiettivo */
   return (S.sc.terrain || []).filter(t => OBIETTIVI[t.kind])
     .map((t, i) => ({ t, i, val: OBIETTIVI[t.kind] === "landmark" ? b.landmark : b.treasure }))
@@ -8857,7 +8863,7 @@ function segnaObiettivi(S){
   const oggi = obiettivi(S);
   if (!oggi.length) return;
   S.fineTurni.push({ kind: "turn", n: S.turno, army: S.army, objectives: oggi });
-  const b = VC.bonuses(S.formato);
+  const b = VC.bonuses(S.formato, S.chaos);
   if (!b.treasure && !b.landmark) return;
   const pezzi = oggi.map(o => {
     const v = o.kind === "landmark" ? b.landmark : b.treasure;
@@ -8865,7 +8871,7 @@ function segnaObiettivi(S){
     return o.army ? `${nome} a ${S.nomi[o.army]} (${o.by}, +${v})`
                   : `${nome} ${o.conteso ? "conteso" : "a nessuno"}`;
   });
-  const tot = VC.objectivePoints(S.fineTurni, S.formato);
+  const tot = VC.objectivePoints(S.fineTurni, S.formato, S.chaos);
   for (const o of oggi.filter(x => x.army)){
     const v = o.kind === "landmark" ? b.landmark : b.treasure;
     if (v) say(S, `${o.by} tiene ${o.kind === "landmark" ? "il landmark" : "un tesoro"}: ` +
@@ -8881,7 +8887,15 @@ function segnaObiettivi(S){
    all'inizio, invece di tacere per sei turni. */
 function obiettiviSenzaPunti(S){
   const quanti = obiettivi(S).length;
-  const b = VC.bonuses(S.formato);
+  /* il Caso della Guerra che lo scenario fissa: si dice all'inizio, con
+     quanto vale adesso un tesoro, perche' chi conta con il libro in mano
+     troverebbe 10 a p. 27 */
+  for (const id of S.chaos || []){
+    const r = FORTUNES.rows.find(x => x.id === id);
+    if (r) say(S, `Lo scenario fissa il Caso della Guerra dall'inizio: «${r.label}» — ${r.what} (Battle March p. 41).`, { page: 41 });
+    else say(S, `Lo scenario chiede il Caso della Guerra «${id}», che l'arbitro non conosce: non si gioca.`, { page: 41 });
+  }
+  const b = VC.bonuses(S.formato, S.chaos);
   if (!quanti || b.treasure || b.landmark) return;
   say(S, `Sul tavolo ${quanti === 1 ? "c'è un obiettivo" : `ci sono ${quanti} obiettivi`}, ma in una partita ` +
          `del Core Rulebook non valgono punti vittoria: li conta Battle March (p. 27).`, { page: 286 });
@@ -8889,7 +8903,7 @@ function obiettiviSenzaPunti(S){
 
 export function punteggio(S){
   const formato = S.formato || VC.formatFor(S.sc);
-  const b = VC.bonuses(formato);
+  const b = VC.bonuses(formato, S.chaos);
   /* i capi uniti contano per conto loro: il loro valore in punti c'e'
      anche quando stanno dentro un reggimento */
   const conta = army => S.units.filter(u => u.army === army).reduce((s, u) => {
@@ -8900,7 +8914,7 @@ export function punteggio(S){
   }, 0);
   const perso = uid => { const u = uid != null ? byUid(S, uid) : null;
                          return !!u && (u.dead || u.fledOff || u.fled); };
-  const ob = VC.objectivePoints(S.fineTurni || [], formato);
+  const ob = VC.objectivePoints(S.fineTurni || [], formato, S.chaos);
   /* i punti che ho fatto sono quelli che l'altro ha perso, e i pezzi del
      conto restano separati: il registro di fine partita li scrive */
   const parti = army => {
@@ -9023,7 +9037,7 @@ export function fotografia(S, { per = null } = {}){
   };
   const mie = inCampo(S, io), sue = inCampo(S, lui);
   const fuori = S.units.filter(u => u.army === io && !u.dead && !u.placed && !isJoined(u));
-  const pv = punteggio(S), bn = VC.bonuses(pv.formato);
+  const pv = punteggio(S), bn = VC.bonuses(pv.formato, S.chaos);
   const ob = bn.treasure || bn.landmark ? obiettivi(S) : [];
   return [
     (S.rounds ? `Turno ${S.turno} di ${S.rounds}.` : `Turno ${S.turno}: si gioca fino al punto di rottura.`) +

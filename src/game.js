@@ -40,6 +40,7 @@ import * as CH from './charge.js';
 import * as EF from './effects.js';
 import * as V from './victory.js';
 import { SCENARIOS } from './scenarios.js';
+import { customScenarioMap } from './scenariokit.js';
 import { unitStrength } from './troops.js';
 import * as PS from './psych.js';
 
@@ -323,16 +324,22 @@ export function closeTurn(){
    pannello. Nessuna delle due ferma la partita: il registro dice che
    era l'ultimo round, e «Chiudi partita» resta un gesto di chi gioca.
    ------------------------------------------------------------------ */
+/* lo scenario della partita: quelli del manuale e i «Miei scenari».
+   Prima si guardava solo nel manuale, e un tavolo salvato con i tesori
+   di Battle March si contava con il Core Rulebook, dove non valgono. */
+const scenarioNow = () => SCENARIOS[S().scenario] || customScenarioMap()[S().scenario] || null;
 export function formatNow(){
   const g = game();
   if (V.FORMATS[g.meta.format]) return g.meta.format;
-  return V.formatFor(SCENARIOS[S().scenario]);
+  return V.formatFor(scenarioNow());
 }
 export function lengthNow(){
   const g = game();
   return V.LENGTHS[g.meta.length] ? g.meta.length : V.defaultLength(formatNow());
 }
-const chaosNow = () => game().meta.chaos || [];
+/* il Caso della Guerra della partita; senza, quello che lo scenario fissa
+   dall'inizio (`chaos` nella sua scheda, come lo legge l'arbitro) */
+const chaosNow = () => game().meta.chaos || (scenarioNow() || {}).chaos || [];
 const armyName = k => S().armies[k].name || "Esercito " + k;
 const r1 = v => Math.round(v * 10) / 10;
 
@@ -439,10 +446,13 @@ export function reportView(){
   const s = S();
   const g = game();
   return {
-    meta: g.meta, score: g.score, turns: g.turns,
+    /* il Caso della Guerra dello scenario viaggia con la partita: il
+       diario conta i tesori con `meta.chaos` (battlelog.js) */
+    meta: !g.meta.chaos && chaosNow().length ? { ...g.meta, chaos: chaosNow() } : g.meta,
+    score: g.score, turns: g.turns,
     /* senza lo scenario il punteggio non saprebbe se la partita e'
        Battle March, e gli obiettivi varrebbero zero */
-    scenario: { id: s.scenario, group: (SCENARIOS[s.scenario] || {}).group || "" },
+    scenario: { id: s.scenario, group: (scenarioNow() || {}).group || "" },
     armies: { A:{ name:s.armies.A.name }, B:{ name:s.armies.B.name } },
     roster: {
       A: s.units.filter(u => u.army === "A"),

@@ -67,7 +67,12 @@ const dati = f => JSON.parse(fs.readFileSync(path.join(qui, '..', 'dati', f), 'u
 const mieiScenari = (() => { try { return dati('scenari.json') || []; } catch (_){ return []; } })();
 const TUTTI = { ...SCENARIOS,
   ...Object.fromEntries(mieiScenari.filter(s => s && s.id && s.table && s.deploy)
-                                   .map(s => [s.id, { ...s, group: 'Miei scenari' }])) };
+                                   .map(s => [s.id, { ...s, group: s.formato === 'bm' ? 'Battle March' : 'Miei scenari' }])) };
+/* Il gruppo e' quello che dice il formato (victory.js, `formatFor`): uno
+   scenario salvato con `formato: "bm"` conta i tesori anche qui, come
+   nell'app (scenariokit.js). Prima diventava sempre «Miei scenari», e un
+   tavolo pensato per gli obiettivi si giocava dal terminale col Core
+   Rulebook, dove i tesori non valgono niente. */
 
 /* ---- gli argomenti ----
    Un valore puo' arrivare spezzato dalla shell: «--liste 3, 9» sono due

@@ -24,6 +24,8 @@ import * as EF from '../src/effects.js';
 import * as SP from '../src/spiega.js';
 import * as ARM from '../src/armies.js';
 import { MM } from '../src/util.js';
+import * as VC from '../src/victory.js';
+import { SCENARIOS } from '../src/scenarios.js';
 
 let fails = 0;
 const ok = (label, cond) => {
@@ -2676,6 +2678,31 @@ console.log('\nil punteggio di Battle March (Battle March p. 27)');
   AR.interni.obiettiviSenzaPunti(C);
   ok('nel Core Rulebook gli obiettivi sul tavolo non valgono punti, e lo si dice all inizio',
      C.log.some(r => /ci sono \d+ obiettivi, ma in una partita del Core Rulebook non valgono punti vittoria/.test(r.text)));
+
+  /* il Caso della Guerra fissato dalla scheda dello scenario: i Tesori
+     dell'Entroterra (Battle March p. 41) fanno valere 20 un tesoro per
+     tutta la partita. Lo usa «La Barriera del Carnosauro», il tavolo
+     del 2 contro 1 in dati/scenari.json. */
+  const def = { ...SCENARIOS['bm-strada'], chaos: ['tesori'] };
+  const RC = AR.newBattle({ A, B, scenario:'ricco', def, primo:'A' });
+  RC.schierando = false;
+  ok('lo scenario con i Tesori dell Entroterra se li porta nella partita', RC.chaos.join() === 'tesori' && RC.rounds === 5);
+  AR.interni.obiettiviSenzaPunti(RC);
+  ok('e lo dice all inizio, con la pagina',
+     RC.log.some(r => /fissa il Caso della Guerra dall'inizio: «I tesori dell'entroterra»/.test(r.text) && r.page === 41));
+  const tR = RC.sc.terrain.find(t => t.kind === 'treasure');
+  const gR = AR.unitsOf(RC, 'A').filter(u => AR.usConCapi(RC, u) >= 5)[0];
+  metti(RC, gR, tR.x * MM, tR.y * MM);
+  const primaR = AR.punteggio(RC).A;
+  RC.army = 'A'; RC.casella = AR.CASELLE.length - 1;
+  AR.apply(RC, { id:'avanti' });
+  ok('e a fine turno il tesoro vale 20 punti invece di 10', AR.punteggio(RC).A === primaR + 20 &&
+     /\+20\)/.test(RC.log.filter(r => /^Obiettivi a fine turno:/.test(r.text)).pop().text));
+  ok('una partita senza Caso della Guerra non ne ha', nuova().chaos.length === 0);
+  const strano = AR.newBattle({ A, B, scenario:'strano', def: { ...def, chaos: ['boh'] }, primo:'A' });
+  AR.interni.obiettiviSenzaPunti(strano);
+  ok('un Caso della Guerra che l arbitro non conosce si dice, e non vale niente',
+     strano.log.some(r => /«boh», che l'arbitro non conosce/.test(r.text)) && VC.bonuses(strano.formato, strano.chaos).treasure === 10);
 
   /* il punto di rottura e' uno scenario del Core Rulebook (p. 291),
      non una regola di tutte le partite: in Battle March non c'e' */
