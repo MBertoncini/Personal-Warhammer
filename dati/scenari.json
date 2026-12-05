@@ -374,7 +374,7 @@
     ],
     "gap": 8,
     "deploy": "pitched battle",
-    "desc": "Il 2 contro 1 del 04/12/2026: Tommaso + Kevin contro «Michele 1». Michele (Esercito A) schiera in basso, dietro una fila di rupi invalicabili e due boschi che si attraversano soli; Tommaso e Kevin (Esercito B) in alto. I due tesori stanno dalla loro parte, a metà strada: chi li tiene a fine turno prende 20 punti (Battle March, cinque round, i Tesori dell'Entroterra fissati dall'inizio, p. 41). Le rupi sono le tre «piramidi»: al tavolo vanno bene rocce o rovine alte, dichiarate impassabili prima di cominciare (p. 271). Nelle prove (96 partite su semi nuovi) Tommaso e Kevin vincono il 40%, contro il 3% sul tavolo di Xhotl, e il Carnosauro cade 2 volte su 96.",
+    "desc": "Il 2 contro 1 del 04/12/2026: Tommaso + Kevin contro «Michele 1». Michele (Esercito A) schiera in basso, dietro una fila di rupi invalicabili e due boschi che si attraversano soli; Tommaso e Kevin (Esercito B) in alto. I due tesori stanno dalla loro parte, a metà strada: chi li tiene a fine turno prende 20 punti (Battle March, cinque round, i Tesori dell'Entroterra fissati dall'inizio, p. 41). Le rupi sono le tre «piramidi»: al tavolo vanno bene rocce o rovine alte, dichiarate impassabili prima di cominciare (p. 271). Nelle prove del 05/12 (64 partite, l'Oldblood schierato per ultimo e col suo varco tenuto libero) Tommaso e Kevin vincono il 31% con le liste di adesso, il 53% se Tommaso porta un Black Orc Warboss con arma grande in 10 Orchi Neri con armi grandi, il 58% con un Orc Warboss sul Wyvern; contro il 3% sul tavolo di Xhotl.",
     "terrain": [
       {
         "kind": "pyramid",
@@ -428,6 +428,63 @@
         "kind": "treasure",
         "x": 38,
         "y": 14,
+        "w": 1.575,
+        "h": 1.575,
+        "rot": 0
+      }
+    ],
+    "formato": "bm",
+    "chaos": [
+      "tesori"
+    ]
+  },
+  {
+    "id": "sxcorridoi-carnosauro",
+    "label": "I Corridoi del Carnosauro",
+    "table": [
+      48,
+      36
+    ],
+    "gap": 8,
+    "deploy": "pitched battle",
+    "desc": "Il secondo tavolo per il 2 contro 1 (05/12/2026): Tommaso + Kevin contro «Michele 1». Davanti alla zona di Michele (Esercito A, in basso) un muro di rupi invalicabili lungo 38″, e si esce solo dai due boschi sui bordi del tavolo; i due tesori stanno più al centro, dalla parte di Tommaso e Kevin, a 20 punti l'uno a fine turno (Battle March, cinque round, i Tesori dell'Entroterra fissati dall'inizio, p. 41). Al Carnosauro tocca la strada lunga, lungo un bordo, e intanto i tesori si prendono. Il muro sono le «piramidi»: al tavolo una fila di rocce o rovine alte, dichiarate impassabili prima di cominciare (p. 271). Nelle prove (64 partite) Tommaso e Kevin vincono il 52% con le liste di adesso e il 66% con un Orc Warboss sul Wyvern.",
+    "terrain": [
+      {
+        "kind": "pyramid",
+        "x": 24,
+        "y": 21,
+        "w": 38,
+        "h": 4,
+        "rot": 0
+      },
+      {
+        "kind": "wood",
+        "x": 2.5,
+        "y": 21,
+        "w": 5,
+        "h": 4,
+        "rot": 0
+      },
+      {
+        "kind": "wood",
+        "x": 45.5,
+        "y": 21,
+        "w": 5,
+        "h": 4,
+        "rot": 0
+      },
+      {
+        "kind": "treasure",
+        "x": 17,
+        "y": 12,
+        "w": 1.575,
+        "h": 1.575,
+        "rot": 0
+      },
+      {
+        "kind": "treasure",
+        "x": 31,
+        "y": 12,
         "w": 1.575,
         "h": 1.575,
         "rot": 0

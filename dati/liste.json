@@ -27577,5 +27577,464 @@
         "catId": "cmwxd090wsu10"
       }
     ]
+  },
+  {
+    "id": "lmxai9kzgsnzy",
+    "name": "Tommaso (Orchi Neri)",
+    "info": {
+      "catalogue": "Orc and Goblin Tribes",
+      "forceName": "Open War",
+      "limit": 600
+    },
+    "points": 591,
+    "external": false,
+    "imported": "2026-12-05T14:26:09.148Z",
+    "units": [
+      {
+        "name": "Black Orc Warboss",
+        "models": 1,
+        "crew": 0,
+        "baseId": "30x30",
+        "baseW": 30,
+        "baseH": 30,
+        "frontage": 1,
+        "loose": false,
+        "pts": 139,
+        "us": 1,
+        "troop": "Heavy Infantry (character)",
+        "unitSize": "1",
+        "stats": {
+          "M": "4",
+          "WS": "7",
+          "BS": "3",
+          "S": "5",
+          "T": "5",
+          "W": "3",
+          "I": "6",
+          "A": "4",
+          "Ld": "9"
+        },
+        "profiles": [
+          {
+            "name": "Black Orc Bigboss",
+            "stats": {
+              "M": "4",
+              "WS": "7",
+              "BS": "3",
+              "S": "5",
+              "T": "5",
+              "W": "3",
+              "I": "6",
+              "A": "4",
+              "Ld": "9"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Choppas",
+          "Furious Charge",
+          "Da Boyz",
+          "Quell Impetuosity",
+          "Ignore Panic",
+          "Rallying Cry",
+          "Waaagh!",
+          "Press of Battle",
+          "Massed Infantry",
+          "Parry",
+          "Steady in the Ranks",
+          "General"
+        ],
+        "ruleText": {
+          "Choppas": "During a turn in which it charged, a model with this special rule may re-roll any rolls To Wound of a natural 1, and improves the Armour Piercing characteristic of its weapon(s) by 1.\n\n Note that this special rule only applies to non-magical weapons and does not apply to a model’s mount (should it have one). If the model is using a magic weapon, this special rule ceases to apply.",
+          "Furious Charge": "During a turn in which it made a charge move of 3\" or more, a model with this special rule gains a +1 modifier to its Attacks characteristic.",
+          "Da Boyz": "Your army must include one Black Orc Boss for every Black Orc Mob it includes, and vice versa. In other words:\n\n \n• For each Black Orc Mob your army includes, it must also include one Black Orc War Boss or Big Boss.\n\n \n• For each Black Orc War Boss or Big Boss your army includes, it must also include one Black Orc Mob.",
+          "Quell Impetuosity": "Whilst within 6\" of a unit with this special rule, a friendly Impetuous unit may re-roll a failed Leadership test when testing to determine if it must declare a charge or act as normal.",
+          "Ignore Panic": "This unit does not have to make a Panic test when a friendly unit that does not also have this special rule is destroyed or Breaks and flees from combat whilst within 6\" of it. Nor does this unit have to make a Panic test when it is fled through by a friendly unit that does not have this special rule..",
+          "Rallying Cry": "During the Command sub-phase of their turn, if they are not engaged in combat, this character may nominate a single fleeing friendly unit that is within their Command range. The nominated unit immediately makes a Rally test. If this test is failed, the unit may attempt to rally again as normal during the Rally sub-phase.",
+          "Waaagh!": "Once per game, during the Command sub-phase of their turn, this character may attempt to invoke the power of the Waaagh! by making a Leadership test (using their own Leadership). If this test is passed, until your next Start of Turn sub-phase this character, their mount and any Orc unit they have joined may re-roll any rolls To Hit of a natural 1 and, when calculating its combat result, may claim an additional bonus of +1 combat result point.\n\n Note that, for the purposes of this rule, an Orc unit is considered to be any unit that is made up entirely of Orcs or Black Orcs, mounted or otherwise. Should an Orc unit be joined by a Goblin character, it is no longer considered to be an Orc unit. This special rule is not cumulative.",
+          "Press of Battle": "In the heat of battle, orderly ranks become a swirling melee. Except during a turn in which it charged, the fighting rank of a unit that has this rule and is arrayed in combat order is not one, but two ranks deep. In other words, models that are directly behind and in base contact with models in the unit’s actual fighting rank are also considered to be within its fighting rank.",
+          "Massed Infantry": "Numbers alone can sometimes overcome the foe. When determining combat results, if one side has a higher Unit Strength than the other and includes one or more units with this rule, that side may claim a bonus of +1 combat result point.",
+          "Parry": "With sword and shield, warriors attempt to deflect enemy attacks. Whilst engaged in close combat, a model with this rule that is equipped with and chooses to use a hand weapon and shield improves its armour value by 1, to a maximum of 3+.",
+          "Steady in the Ranks": "Due to their solid stature, heavy armour and often elite nature,  heavy infantry  are rarely concerned by inferior numbers. To represent this, a unit of heavy infantry arrayed in either  Close Order  or  Open Order  formation does not become  Disrupted  when engaged in its flank or rear unless the enemy unit has a  Unit Strength  of ten or more.",
+          "General": "Inspiring Presence: Warriors fight all the better under the stern gaze of their General. Unless your General is fleeing, all friendly units within their Command range can use their Leadership characteristic instead of their own (so rally your General first!)."
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Great Weapon",
+            "range": "Combat",
+            "S": "S+2",
+            "ap": "-2",
+            "rules": "Armour Bane (1), Requires Two Hands, Strike Last"
+          },
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Characters",
+        "faction": "Orc and Goblin Tribes",
+        "armour": 4,
+        "ward": 0,
+        "regen": 0,
+        "catId": "cmttwumnm8axg",
+        "shield": false
+      },
+      {
+        "name": "Orc Mobs",
+        "models": 25,
+        "crew": 0,
+        "baseId": "30x30",
+        "baseW": 30,
+        "baseH": 30,
+        "frontage": 5,
+        "loose": false,
+        "pts": 150,
+        "us": 25,
+        "troop": "Regular Infantry",
+        "unitSize": "5+",
+        "stats": {
+          "M": "4",
+          "WS": "3",
+          "BS": "3",
+          "S": "3",
+          "T": "4",
+          "W": "1",
+          "I": "3",
+          "A": "1",
+          "Ld": "6"
+        },
+        "profiles": [
+          {
+            "name": "Orc Boy",
+            "stats": {
+              "M": "4",
+              "WS": "3",
+              "BS": "3",
+              "S": "3",
+              "T": "4",
+              "W": "1",
+              "I": "3",
+              "A": "1",
+              "Ld": "6"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Choppas",
+          "Ignore Goblin Panic",
+          "Impetuous",
+          "Warband",
+          "Close Order",
+          "Furious Charge",
+          "Press of Battle",
+          "Massed Infantry",
+          "Parry"
+        ],
+        "ruleText": {
+          "Choppas": "- **Restriction:** non-magical weapons only, never a mount; does not apply while the model uses a magic weapon\n- **Timing:** turn of a charge by the model\n- **Result:** the model gets:\n  - To Wound rolls of natural 1: re-roll (optional)\n  - Armour Piercing characteristic of its weapon(s): improved by 1 (e.g. - becomes -1)",
+          "Ignore Goblin Panic": "- **Restriction:** unit; Goblin unit = made only of Goblins of every kind (mounted or not, plus war machine or chariot with all-Goblin crew); an Orc character joining removes that status\n- **Timing:** a friendly Goblin unit ≤6\" of this unit is wiped out, or Breaks then flees; or it flees through this unit\n- **Result:** no Panic test is taken by this unit",
+          "Impetuous": "- **Timing:** Declare Charges & Charge Reactions sub-phase of its turn\n- **Condition:** the unit has 1+ Impetuous models and could declare a charge\n- **Result:** the unit takes a Leadership test\n  - Failed: it must declare a charge\n  - Passed: it acts normally",
+          "Warband": "- **Condition:** the Warband is not fleeing\n- **Result:**\n  - Leadership characteristic +current Rank Bonus, capped at Leadership 10\n  - The bonus is void for a Restraint test, and for an Impetuous unit's test on whether a charge is forced\n  - Majority of models have Warband: re-roll its Charge roll (optional)\n  - A character gets the bonus only if it too has Warband\n  - A Warband unit takes the highest of: its own modified Leadership, a Warband character's modified Leadership, a non-Warband character's unmodified Leadership",
+          "Close Order": "Such a unit is able to form up in Close Order.",
+          "Furious Charge": "- **Condition:** made a charge move of 3\"+ this turn\n- **Result:** +1 Attacks characteristic",
+          "Press of Battle": "- **Restriction:** Unit with this rule, arrayed in combat order\n- **Condition:** It did not charge this turn\n- **Result:** Its fighting rank counts as 2 ranks deep\n  - Models directly behind, in base contact with a model of the actual fighting rank, also count as in the fighting rank",
+          "Massed Infantry": "- **Restriction:** Side fielding at least one unit with this rule\n- **Condition:** When combat results are tallied, that side's Unit Strength is the greater\n- **Result:** It may claim +1 combat result point",
+          "Parry": "- **Restriction:** Model with this rule, carrying a hand weapon plus shield\n- **Condition:** In close combat, and opting to use that weapon and shield combination\n- **Result:** armour value +1, capped at 3+"
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          },
+          {
+            "name": "Additional Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "Extra Attacks (+1), Requires Two Hands"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Core",
+        "faction": "Orc and Goblin Tribes",
+        "armour": 6,
+        "ward": 0,
+        "regen": 0,
+        "catId": "cmtl5r9bak4eg"
+      },
+      {
+        "name": "Black Orc Mobs",
+        "models": 10,
+        "crew": 0,
+        "baseId": "30x30",
+        "baseW": 30,
+        "baseH": 30,
+        "frontage": 5,
+        "loose": false,
+        "pts": 152,
+        "us": 10,
+        "troop": "Heavy Infantry",
+        "unitSize": "5+",
+        "stats": {
+          "M": "4",
+          "WS": "4",
+          "BS": "3",
+          "S": "4",
+          "T": "4",
+          "W": "1",
+          "I": "3",
+          "A": "1",
+          "Ld": "8"
+        },
+        "profiles": [
+          {
+            "name": "Black Orc",
+            "stats": {
+              "M": "4",
+              "WS": "4",
+              "BS": "3",
+              "S": "4",
+              "T": "4",
+              "W": "1",
+              "I": "3",
+              "A": "1",
+              "Ld": "8"
+            }
+          },
+          {
+            "name": "Black Orc",
+            "stats": {
+              "M": "4",
+              "WS": "4",
+              "BS": "3",
+              "S": "4",
+              "T": "4",
+              "W": "1",
+              "I": "3",
+              "A": "1",
+              "Ld": "8"
+            }
+          },
+          {
+            "name": "Black Orc",
+            "stats": {
+              "M": "4",
+              "WS": "4",
+              "BS": "3",
+              "S": "4",
+              "T": "4",
+              "W": "1",
+              "I": "3",
+              "A": "1",
+              "Ld": "8"
+            }
+          }
+        ],
+        "mount": null,
+        "rules": [
+          "Choppas",
+          "Close Order",
+          "Ignore Panic",
+          "Furious Charge",
+          "Da Boyz",
+          "Motley Crew",
+          "Quell Impetuosity",
+          "Press of Battle",
+          "Massed Infantry",
+          "Parry",
+          "Steady in the Ranks"
+        ],
+        "ruleText": {
+          "Choppas": "During a turn in which it charged, a model with this special rule may re-roll any rolls To Wound of a natural 1, and improves the Armour Piercing characteristic of its weapon(s) by 1.\n\n Note that this special rule only applies to non-magical weapons and does not apply to a model’s mount (should it have one). If the model is using a magic weapon, this special rule ceases to apply.",
+          "Close Order": "A unit consisting of models with this special rule may adopt a Close Order formation.",
+          "Ignore Panic": "This unit does not have to make a Panic test when a friendly unit that does not also have this special rule is destroyed or Breaks and flees from combat whilst within 6\" of it. Nor does this unit have to make a Panic test when it is fled through by a friendly unit that does not have this special rule..",
+          "Furious Charge": "During a turn in which it made a charge move of 3\" or more, a model with this special rule gains a +1 modifier to its Attacks characteristic.",
+          "Da Boyz": "Your army must include one Black Orc Boss for every Black Orc Mob it includes, and vice versa. In other words:\n\n \n• For each Black Orc Mob your army includes, it must also include one Black Orc War Boss or Big Boss.\n\n \n• For each Black Orc War Boss or Big Boss your army includes, it must also include one Black Orc Mob.",
+          "Motley Crew": "Units with this special rule may include models of the same type that are equipped differently to one another, and/or models of different types that fight together in a single unit. If necessary, the army list entry for such units will be accompanied by a brief explanation of the unit’s composition.\n\n Different Weapons: The fighting rank of a Motley Crew may contain models that are armed with different weapons. In such cases, the controlling player must roll different batches of dice for the different models, making it clear to their opponent which model’s attacks they represent and where they are being directed. These attacks are made in the Initiative order of the individual models, as usual.\n\n Different Armour: Models within a Motley Crew may have different armour values. In combat, use the armour value of the majority of the models in the fighting rank. Against enemy shooting, use the armour value of the majority of the models in the unit.\n\n Casualty Removal: Against enemy shooting, casualty removal should be divided as equally as possible between the different models within the unit. In combat, casualties should be removed from among the majority of the models that make up the fighting rank. In either case, available models are brought forward from rear ranks to fill any gaps, as chosen by the controlling player.",
+          "Quell Impetuosity": "Whilst within 6\" of a unit with this special rule, a friendly Impetuous unit may re-roll a failed Leadership test when testing to determine if it must declare a charge or act as normal.",
+          "Press of Battle": "In the heat of battle, orderly ranks become a swirling melee. Except during a turn in which it charged, the fighting rank of a unit that has this rule and is arrayed in combat order is not one, but two ranks deep. In other words, models that are directly behind and in base contact with models in the unit’s actual fighting rank are also considered to be within its fighting rank.",
+          "Massed Infantry": "Numbers alone can sometimes overcome the foe. When determining combat results, if one side has a higher Unit Strength than the other and includes one or more units with this rule, that side may claim a bonus of +1 combat result point.",
+          "Parry": "With sword and shield, warriors attempt to deflect enemy attacks. Whilst engaged in close combat, a model with this rule that is equipped with and chooses to use a hand weapon and shield improves its armour value by 1, to a maximum of 3+.",
+          "Steady in the Ranks": "Due to their solid stature, heavy armour and often elite nature,  heavy infantry  are rarely concerned by inferior numbers. To represent this, a unit of heavy infantry arrayed in either  Close Order  or  Open Order  formation does not become  Disrupted  when engaged in its flank or rear unless the enemy unit has a  Unit Strength  of ten or more."
+        },
+        "command": {
+          "standard": true,
+          "musician": true,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Great Weapon",
+            "range": "Combat",
+            "S": "S+2",
+            "ap": "-2",
+            "rules": "Armour Bane (1), Requires Two Hands, Strike Last"
+          },
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Special",
+        "faction": "Orc and Goblin Tribes",
+        "armour": 4,
+        "ward": 0,
+        "regen": 0,
+        "catId": "cmtl5r88tb6qt",
+        "shield": false
+      },
+      {
+        "name": "Orc Boar Boy Mobs",
+        "models": 10,
+        "crew": 0,
+        "baseId": "30x60",
+        "baseW": 30,
+        "baseH": 60,
+        "frontage": 5,
+        "loose": false,
+        "pts": 150,
+        "us": 0,
+        "troop": "Heavy Cavalry",
+        "unitSize": "4+",
+        "stats": {
+          "M": "-",
+          "WS": "3",
+          "BS": "3",
+          "S": "3",
+          "T": "4",
+          "W": "1",
+          "I": "3",
+          "A": "1",
+          "Ld": "6"
+        },
+        "profiles": [
+          {
+            "name": "Boar Boy",
+            "stats": {
+              "M": "-",
+              "WS": "3",
+              "BS": "3",
+              "S": "3",
+              "T": "4",
+              "W": "1",
+              "I": "3",
+              "A": "1",
+              "Ld": "6"
+            }
+          },
+          {
+            "name": "War Boar",
+            "stats": {
+              "M": "7",
+              "WS": "3",
+              "BS": "-",
+              "S": "3",
+              "T": "-",
+              "W": "-",
+              "I": "3",
+              "A": "1",
+              "Ld": "-"
+            }
+          }
+        ],
+        "mount": {
+          "name": "War Boar",
+          "stats": {
+            "M": "7",
+            "WS": "3",
+            "BS": "-",
+            "S": "3",
+            "T": "-",
+            "W": "-",
+            "I": "3",
+            "A": "1",
+            "Ld": "-"
+          }
+        },
+        "rules": [
+          "Choppas",
+          "Close Order",
+          "Ignore Goblin Panic",
+          "Impetuous",
+          "Warband",
+          "Armoured Hide (1)",
+          "Counter Charge",
+          "Furious Charge (Orc Boar Boys & Boss Only)",
+          "Swiftstride",
+          "Tusker Charge",
+          "Cavalry Support"
+        ],
+        "ruleText": {
+          "Choppas": "- **Restriction:** non-magical weapons only, never a mount; does not apply while the model uses a magic weapon\n- **Timing:** turn of a charge by the model\n- **Result:** the model gets:\n  - To Wound rolls of natural 1: re-roll (optional)\n  - Armour Piercing characteristic of its weapon(s): improved by 1 (e.g. - becomes -1)",
+          "Close Order": "Such a unit is able to form up in Close Order.",
+          "Ignore Goblin Panic": "- **Restriction:** unit; Goblin unit = made only of Goblins of every kind (mounted or not, plus war machine or chariot with all-Goblin crew); an Orc character joining removes that status\n- **Timing:** a friendly Goblin unit ≤6\" of this unit is wiped out, or Breaks then flees; or it flees through this unit\n- **Result:** no Panic test is taken by this unit",
+          "Impetuous": "- **Timing:** Declare Charges & Charge Reactions sub-phase of its turn\n- **Condition:** the unit has 1+ Impetuous models and could declare a charge\n- **Result:** the unit takes a Leadership test\n  - Failed: it must declare a charge\n  - Passed: it acts normally",
+          "Warband": "- **Condition:** the Warband is not fleeing\n- **Result:**\n  - Leadership characteristic +current Rank Bonus, capped at Leadership 10\n  - The bonus is void for a Restraint test, and for an Impetuous unit's test on whether a charge is forced\n  - Majority of models have Warband: re-roll its Charge roll (optional)\n  - A character gets the bonus only if it too has Warband\n  - A Warband unit takes the highest of: its own modified Leadership, a Warband character's modified Leadership, a non-Warband character's unmodified Leadership",
+          "Armoured Hide (1)": "- **Restriction:** models with Armoured Hide\n- **Result:** Armour Value improves by the number in brackets after Armoured Hide, for the model and its rider\n  - No armour worn: counts as Armour Value 7+ when a rule improves Armour Value",
+          "Counter Charge": "- **Restriction:** a unit consisting only of models with Counter Charge\n- **Timing:** an enemy unit of troop type 'cavalry', 'chariot' or 'monster' charges it into the front arc\n- **Condition:** it is neither fleeing nor already engaged in combat\n- **Result:** may declare the 'Counter Charge' charge reaction (optional)\n  - Distance between units < Movement characteristic of the charger: too late, so it must Hold or Flee\n  - Otherwise: pivot about its centre to face the charger's centre, then advance D3+1\" straight at it; both units count as having charged this turn\n  - 1× per turn however many chargers; after all charges are declared, the inactive player picks the charger to answer and Holds against the others",
+          "Furious Charge (Orc Boar Boys & Boss Only)": "- **Condition:** made a charge move of 3\"+ this turn\n- **Result:** +1 Attacks characteristic",
+          "Swiftstride": "- **Restriction:** every model of the unit has Swiftstride\n- **Result:**\n  - Charge range ceiling: 3\" higher.\n  - Prior to a Charge, Flee or Pursuit roll, the unit may add +D6 to that roll (optional).",
+          "Tusker Charge": "- **Restriction:** War Boar's attacks only; no rider, chariot or crew\n- **Timing:** any turn in which this War Boar made a charge\n- **Result:** the War Boar's Tusks (hand weapon): Strength characteristic S+1, Armour Piercing characteristic -1",
+          "Cavalry Support": "- **Condition:** a cavalry model can make a supporting attack\n- **Result:** the rider alone attacks; the mount does not (a rider reaches over a comrade, a mount cannot)\n\nRelated: Light Cavalry"
+        },
+        "command": {
+          "standard": false,
+          "musician": false,
+          "champion": false
+        },
+        "weapons": [
+          {
+            "name": "Hand Weapon",
+            "range": "Combat",
+            "S": "S",
+            "ap": "-",
+            "rules": "-"
+          }
+        ],
+        "maxRange": 0,
+        "slot": "Special",
+        "faction": "Orc and Goblin Tribes",
+        "armour": 5,
+        "ward": 0,
+        "regen": 0,
+        "catId": "cmtl5rae3opun"
+      }
+    ],
+    "prep": {
+      "general": 0,
+      "bsb": null,
+      "units": {
+        "0": {
+          "con": 2
+        },
+        "1": {
+          "weapon": "Additional Hand Weapon"
+        }
+      },
+      "note": "Il martello contro il Carnosauro: il Black Orc Warboss con l'arma grande dentro dieci Orchi Neri con armi grandi (Ravening Hordes pp. 12 e 21). Sulla Barriera del Carnosauro, con Kevin, vince il 53% contro «Michele 1» (64 partite, 05/12/2026)."
+    }
   }
 ]
