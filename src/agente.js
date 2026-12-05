@@ -141,7 +141,13 @@ export function agenteEuristico({ nome = "euristica", estro = null, piano: sopra
            posti migliori si sparpaglia come prima. Prima si sceglieva per
            indice fra tutti, e il carro dei cinghiali della partita del 10
            ottobre e' partito in seconda fila dietro i goblin. */
-        const costo = x => (x.murato ? 100 : 0) + (x.colonna ? 50 : 0) + (x.dietro ? 30 : 0) + (x.copre ? 30 : 0) +
+        /* `riservato`: l'ultimo posto pulito in prima fila, che serve
+           all'eroe ancora da posare. Costa piu' anche del muro: sulla
+           «Barriera del Carnosauro» i Salamander Packs, fra un posto dietro
+           le rocce e il varco dell'Oldblood, prendevano il varco, e il
+           Carnosauro partiva dietro di loro. Meglio un reggimento murato
+           che il mostro murato da un reggimento. */
+        const costo = x => (x.murato ? 100 : 0) + (x.colonna ? 50 : 0) + (x.riservato ? 120 : 0) + (x.dietro ? 30 : 0) + (x.copre ? 30 : 0) +
           (x.lento && !x.sciolto ? 20 : 0) + (x.fila || 0) * (x.tiro || x.macchina ? 1 : 3) -
           (x.collina && (x.tiro || x.macchina) ? 8 : 0);
         const minimo = Math.min(...posti.map(costo));

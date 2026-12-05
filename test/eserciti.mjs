@@ -21,7 +21,7 @@ import * as SH from '../src/shoot.js';
 import * as AR from '../src/arbitro.js';
 import * as AG from '../src/agente.js';
 import * as D from '../src/dice.js';
-import { BH, WE, DW } from '../tools/liste/unita.mjs';
+import { BH, WE, DW, OG } from '../tools/liste/unita.mjs';
 import { spazio } from '../tools/liste/spazio.mjs';
 
 let fails = 0;
@@ -53,6 +53,13 @@ ok('la pelle dei Dragon Ogre migliora l armatura di due: leggera 4+, pesante 3+'
    BH.dragonOgres().armour === 4 && BH.dragonOgres({ heavy: true }).armour === 3);
 ok('il Grudge Thrower spara a bombardata con la sagoma piccola del lanciapietre (Core p. 224)',
    (b => b && b.known && b.template === 'small')(SH.bombardOf(DW.grudge().weapons[0])));
+ok('il Goblin Rock Lobber costa 75 punti, Resistenza 6 e 4 Ferite, e tira col lanciapietre (Ravening Hordes p. 41)',
+   (u => u.pts === 75 && u.stats.T === '6' && u.stats.W === '4' && u.slot === 'Rare' &&
+     (b => b && b.known && b.template === 'small')(SH.bombardOf(u.weapons[0])))(OG.rockLobber()));
+ok('il Doom Diver costa 95 punti e «counts as stone thrower» (p. 40)',
+   (u => u.pts === 95 && u.stats.T === '5' && (b => b && b.known)(SH.bombardOf(u.weapons[0])))(OG.doomDiver()));
+ok('la gittata sulla scheda del lanciapietre è quella lunga, 60″, non il 12 del minimo',
+   OG.rockLobber().maxRange === 60 && DW.grudge().maxRange === 60);
 ok('il Cannon costa 100 punti, e spara la palla di Core p. 226 (Forces of Fantasy p. 31)',
    DW.cannon().pts === 100 && (c => c && c.banda.max === 48)(SH.cannonOf(DW.cannon().weapons[0])));
 ok('e la sua palla e Forza 8 con Armour Bane (2) e Multiple Wounds (D3)',

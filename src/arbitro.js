@@ -1056,7 +1056,36 @@ export function postiPer(S, u){
   /* i posti murati in fondo all'elenco, senza toglierli: al tavolo un
      reggimento dietro il monolite lo si puo' anche volere — ci si
      ripara dal tiro — ma non deve essere la prima riga che si legge */
-  return out.sort((a, b) => (a.murato ? 1 : 0) - (b.murato ? 1 : 0));
+  return postoDellEroe(S, u, out.sort((a, b) => (a.murato ? 1 : 0) - (b.murato ? 1 : 0)));
+}
+
+/* Il personaggio che sta da solo si schiera dopo i reggimenti
+   (`daSchierare`), e al tavolo chi lo tiene per ultimo il suo posto se
+   lo tiene libero. Senza, sulla «Barriera del Carnosauro» i reggimenti
+   di Michele prendevano tutti e due i varchi nei boschi, e l'Oldblood
+   partiva in seconda fila dietro i Jungle Swarms, in ogni seme
+   (2026-12-05). Il posto pulito in prima fila — niente terreno
+   impassabile davanti, niente che rallenti, nessun amico in corsia — si
+   guarda con la basetta dell'eroe, non del reggimento: i Saurus Warriors,
+   larghi, il bosco lo vedono murato dalle rocce accanto, e il varco
+   stretto che all'Oldblood basta lo coprivano lo stesso. Quando ne
+   restano tanti quanti gli eroi da posare, i posti del reggimento che ci
+   finiscono sopra si marcano `riservato`: non si tolgono, si dice, e chi
+   sceglie lo paga. */
+function postoDellEroe(S, u, posti){
+  if (PREP.isCharacter(u)) return posti;
+  const soli = unitsOf(S, u.army).filter(o => o !== u && !o.placed && !o.dead && !isJoined(o) && !o.rinuncia &&
+                                             PREP.isCharacter(o) && !puoUnirsi(S, o));
+  if (!soli.length) return posti;
+  const eroe = soli[0];
+  /* chi gli resta dietro nella stessa corsia non lo sporca: il mostro parte per primo */
+  const suoi = postiNellaZona(S, eroe).filter(p => !p.fila && !p.murato && !p.lento && !p.dietro);
+  if (!suoi.length || suoi.length > soli.length) return posti;
+  const lu = layoutOf(u, S.units), le = layoutOf(eroe, S.units);
+  const sopra = p => suoi.some(q => polyDistance(boxCorners({ x: p.x, y: p.y, w: lu.w, h: lu.h, rot: p.rot || 0 }),
+                                                 boxCorners({ x: q.x, y: q.y, w: le.w, h: le.h, rot: q.rot || 0 })) < MM / 2);
+  return posti.map(p => sopra(p) ? { ...p, riservato: true,
+    why: `${p.why} — ma copre l'ultimo posto libero in prima fila per ${eroe.name}, che non si è ancora schierato` } : p);
 }
 
 /* Dove un personaggio si puo' unire (p. 207): allo schieramento ogni
@@ -1352,7 +1381,15 @@ function daSchierare(S, army = S.army){
   /* i personaggi che possono unirsi vengono dopo i reggimenti: al
      tavolo ci si unisce «essendo messi con l'unita'» (p. 207), e un
      capo schierato per primo non avrebbe nessuno con cui stare */
-  return mie.find(u => !puoUnirsi(S, u)) || mie[0] || null;
+  /* E i personaggi che stanno da soli — l'Oldblood sul Carnosauro, che
+     in nessun reggimento entra — vengono dopo i reggimenti e prima dei
+     capi che si uniscono. Il libro l'ordine lo lascia a chi gioca (p.
+     285): e' l'arbitro a sceglierlo per tutti e due, e sceglie come si
+     fa al tavolo, dove l'eroe si posa quando si e' visto dove sta il
+     nemico. Prima seguiva l'ordine della lista, e il Carnosauro, primo
+     nel file, era anche il primo pezzo sul tavolo. */
+  return mie.find(u => !puoUnirsi(S, u) && !PREP.isCharacter(u))
+      || mie.find(u => !puoUnirsi(S, u)) || mie[0] || null;
 }
 
 /* ---- raduno (p. 117) ---- */

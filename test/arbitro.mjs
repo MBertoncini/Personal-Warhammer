@@ -1459,6 +1459,49 @@ console.log('\nlo schieramento, la prima fila davanti (p. 115)');
      primi.length && dietro.length && Math.max(...primi.map(x => x.y)) < Math.min(...dietro.map(x => x.y)));
 }
 
+console.log('\nlo schieramento, l\'eroe che sta da solo dopo i reggimenti (p. 285)');
+{
+  /* L'Oldblood sul Carnosauro e' il primo pezzo della lista di «Michele
+     1», e prima era anche il primo posato sul tavolo: al tavolo l'eroe
+     si posa quando si e' visto dove sta il nemico. */
+  const mi = lista('lmx8v5wi2u3be'), tom = lista('lmww1t46h12dr');
+  seme(5);
+  const G = AR.newBattle({ A: tom, B: mi, scenario: 'open', primo: 'A' });
+  let giri = 0;
+  while (G.schierando && giri++ < 80) AR.apply(G, AR.options(G).list[0]);
+  const ordine = G.log.map(r => (r.text.match(/^(.+?) si schiera/) || [])[1]).filter(Boolean);
+  const reggimenti = AR.unitsOf(G, 'B').filter(u => !/Oldblood/.test(u.name) && !u.join).map(u => u.name);
+  const oldblood = ordine.indexOf('Saurus Oldblood');
+  ok('l\'Oldblood si schiera, e dopo tutti i reggimenti di Michele',
+     oldblood >= 0 && reggimenti.length > 0 && reggimenti.every(n => ordine.indexOf(n) >= 0 && ordine.indexOf(n) < oldblood));
+
+  /* Ultimo, pero', il posto se lo tiene: sulla «Barriera del Carnosauro»
+     i varchi nei boschi sono due, e i reggimenti li prendevano tutti e
+     due — il Carnosauro partiva in seconda fila dietro i Jungle Swarms. */
+  const barriera = dati('scenari.json').find(s => s.id === 'sxbarriera-carnosauro');
+  const kev = lista('lmww1uky844go');
+  const tk = { ...tom, units: [...tom.units, ...kev.units], prep: { general: null, bsb: null, units: {} } };
+  const riservati = [];
+  let davanti = 0;
+  for (const s of [601, 602, 603, 604]){
+    seme(s);
+    const H = AR.newBattle({ A: mi, B: tk, scenario: barriera.id, def: { ...barriera, group: 'Battle March' } });
+    const ag = { A: AG.agenteEuristico({ nome: 'a', estro: D.seeded(s * 7) }), B: AG.agenteEuristico({ nome: 'b', estro: D.seeded(s * 11) }) };
+    let k = 0;
+    while (H.schierando && k++ < 300){
+      const o = AR.options(H);
+      if (o.player === 'A') riservati.push(...o.list.filter(x => x.riservato));
+      AR.apply(H, (await ag[o.player].scegli({ opzioni: o, stato: H })).scelta);
+    }
+    const c = AR.unitsOf(H, 'A').find(u => /Oldblood/.test(u.name));
+    const dietro = AR.unitsOf(H, 'A').some(o => o !== c && !o.join && Math.abs(o.x - c.x) < 2 * MM && o.y < c.y);
+    if (c.placed && !dietro) davanti++;
+  }
+  ok('a un reggimento il varco che resta all\'eroe si offre marcato, e il perché lo dice',
+     riservati.length > 0 && riservati.every(x => /ultimo posto libero in prima fila per Saurus Oldblood/.test(x.why)));
+  ok(`e il Carnosauro parte senza amici davanti (${davanti} semi su 4)`, davanti === 4);
+}
+
 console.log('\nlo schieramento quando le colonne non bastano (p. 115)');
 {
   /* «Poligono di tiro (mio)»: 36″ di profondità e 12 di terra di
@@ -1479,8 +1522,9 @@ console.log('\nlo schieramento quando le colonne non bastano (p. 115)');
   const lucertole = AR.unitsOf(G, 'B').filter(u => !u.join);
   ok('sei unità in una zona da una fila sola si schierano tutte e sei',
      liz.units.length === 6 && lucertole.length >= 5 && lucertole.every(u => u.placed) && !G.fuori.length);
+  /* la sesta e' l'Oldblood: i personaggi da soli si posano dopo i reggimenti */
   ok('la sesta trova un varco fra le altre, e il registro dice dove',
-     G.log.some(r => /Terradon Riders si schiera a [\d.]+″ da sinistra/.test(r.text)));
+     G.log.some(r => /Saurus Oldblood si schiera a [\d.]+″ da sinistra/.test(r.text)));
   ok('e nessuna si posa sopra un\'altra', !sovrapposte(G, 'A') && !sovrapposte(G, 'B'));
 
   /* trenta Clanrat cinque per sei sono profondi quasi sei pollici, e

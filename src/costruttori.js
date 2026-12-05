@@ -100,7 +100,10 @@ const ARMI = {
   shortbow: { name: 'Shortbow', range: '18"', S: '3', ap: '-', rules: 'Quick Shot, Volley Fire' },
 };
 const armi = l => l.map(w => typeof w === 'string' ? ARMI[w] : w);
-const gittata = ws => Math.max(0, ...ws.map(w => parseInt(w.range) || 0));
+/* la gittata lunga: del lanciapietre «12-60"» conta il 60, non il 12
+   (parseInt si fermava al trattino, e la Grudge Thrower tirava a 12″
+   sulla scheda) */
+const gittata = ws => Math.max(0, ...ws.map(w => Math.max(0, ...(String(w.range || '').match(/\d+/g) || []).map(Number))));
 
 /* ---- dal modello importato: Orchi & Goblin, Lucertole ---- */
 export function da(nome, o = {}){
@@ -357,6 +360,31 @@ export const OG = {
   wolfRiders: ({ n = 5, c = '', bows = false } = {}) => da('Goblin Wolf Rider Mobs', { n, f: Math.min(n, 5), c,
     pts: n * (10 + (bows ? 1 : 0)) + costoComando(c, { s: 5, m: 5 }),
     armour: 6, shield: !bows, weapons: bows ? ['hw', 'shortbow'] : ['hw'] }),
+  /* Le due catapulte goblin, fra le Rare (p. 11: 0-1 ciascuna ogni 1.000
+     punti). Nessuna lista dell'archivio le porta, quindi niente modello
+     importato: i numeri sono quelli del libro, riletti sulla pagina. Il
+     libro non da' Armour Value, e senza armatura stanno. L'Orc Bully
+     (+10) resta fuori.
+     p. 41: Goblin Rock Lobber 75, Resistenza 6 e 4 Ferite, un
+     lanciapietre (Core p. 224), basetta da 60 x 100. */
+  rockLobber: () => base({
+    name: 'Goblin Rock Lobber', models: 1, crew: 1, ...BASE(60, 100), frontage: 1, loose: true,
+    pts: 75, us: 0, troop: 'War machine', unitSize: '1', stats: st('- - - - 6 4 - - -'), armour: 0,
+    profiles: [{ name: 'Rock Lobber', stats: st('- - - - 6 4 - - -') }, { name: 'Goblin Crew', stats: st('4 2 3 3 3 4 3 3 4') }],
+    faction: 'Orc and Goblin Tribes', rules: ['Fear of Elves', 'Skirmishers'], weapons: armi(['stone', 'hw']), slot: 'Rare' }),
+  /* p. 40: Doom Diver Catapult 95, Resistenza 5 e 3 Ferite, «counts as
+     stone thrower», basetta da 50 x 75. La regola «Doom Diver» — dopo
+     lo scarto il goblin sposta la sagoma di D3″ — l'arbitro non la
+     gioca: qui tira come un lanciapietre qualunque, cioe' peggio che al
+     tavolo. */
+  doomDiver: () => base({
+    name: 'Doom Diver Catapult', models: 1, crew: 1, ...BASE(50, 75), frontage: 1, loose: true,
+    pts: 95, us: 0, troop: 'War machine', unitSize: '1', stats: st('- - - - 5 3 - - -'), armour: 0,
+    profiles: [{ name: 'Doom Diver Catapult', stats: st('- - - - 5 3 - - -') }, { name: 'Goblin Crew', stats: st('4 2 3 3 3 3 3 3 4') }],
+    faction: 'Orc and Goblin Tribes', rules: ['Doom Diver', 'Fear of Elves', 'Skirmishers'],
+    /* l'arma col nome del lanciapietre: e' dal nome che il tiro la
+       riconosce come bombardata (shoot.js) */
+    weapons: armi(['stone', 'hw']), slot: 'Rare' }),
 };
 
 /* ================= LUCERTOLE (Legends: Lizardmen) ================= */
