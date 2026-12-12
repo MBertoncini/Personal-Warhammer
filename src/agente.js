@@ -43,7 +43,7 @@
    Il piano sta su `agente.piano`, perche' chi gioca cento partite
    possa chiedersi quali piani vincono. */
 export const COLONNE = ["sinistra", "centro-sinistra", "centro", "centro-destra", "destra"];
-export const PIANO_FISSO = Object.freeze({ carica: 0.5, marcia: 14, sfida: 0.2, tieniTiro: true,
+export const PIANO_FISSO = Object.freeze({ carica: 0.2, marcia: 14, sfida: 0.2, tieniTiro: true,
                                            unisci: true, scarto: 0, colonne: null,
                                            schieraPrimo: true, muoviPrimo: true,
                                            distanze: true, rischio: 0.35, danno: 15, esito: 0,
@@ -58,7 +58,7 @@ export function pianoDa(estro){
     [colonne[i], colonne[j]] = [colonne[j], colonne[i]];
   }
   return {
-    carica: Math.round((0.35 + 0.4 * u()) * 100) / 100,   // da che probabilita' si carica
+    carica: Math.round((0.1 + 0.2 * u()) * 100) / 100,    // da che probabilita' si carica
     marcia: Math.round(8 + 12 * u()),                        // oltre quanti pollici si marcia
     sfida: Math.round((-0.2 + 0.8 * u()) * 100) / 100,       // quanto deve convenire un duello
     tieniTiro: u() < 0.8,                                    // chi ha il nemico a tiro resta fermo
@@ -215,9 +215,14 @@ export function agenteEuristico({ nome = "euristica", estro = null, piano: sopra
         return { scelta: r, perche: `provo a fermare ${r.nome}: ${r.why}` };
       }
 
-      /* CARICHE: quella con la probabilità più alta, e solo se conviene
-         davvero. Sotto il cinquanta per cento una carica fallita
-         lascia l'unità ferma e scoperta. */
+      /* CARICHE: quella con la probabilità più alta, se arriva almeno una
+         volta su cinque. La soglia era il cinquanta per cento, perché una
+         carica fallita lascia l'unità scoperta; ma chi aspetta la carica
+         sicura spesso la subisce. Misurato il 2026-12-12 su 1728 partite:
+         dal venti per cento si vince il 52% (50–53%) contro chi parte fra
+         il 35 e il 75, +26 punti; e solo dal 95 per cento si perde.
+         Scegliere la carica che rende di più invece della più probabile è
+         stato provato, e non cambia niente. */
       /* ...e che, se arriva, renda: l'arbitro scrive `esito`, i punti
          che la carica guadagna al primo round. Prima si caricava con la
          probabilita' piu' alta e basta, e uno schermo di Skink partiva al

@@ -8,7 +8,9 @@
  * Qui giocano in due, tutti e due con `agenteRicerca`: x con i pesi di
  * --x, y con quelli di --y (quello che non si scrive resta com'è in
  * `PESI`; «euristica» al posto del JSON mette l'euristica semplice, e
- * `"incanta":true` gli fa provare anche gli incantesimi). Senza --y, y
+ * `"incanta":true` gli fa provare anche gli incantesimi;
+ * `{"euristica":true,"piano":{"rischio":0.2}}` è l'euristica con una voce
+ * del piano fissata, per misurare le sue soglie). Senza --y, y
  * è chi guarda avanti com'è oggi.
  *
  * Per ogni coppia di liste, scenario e seme si giocano QUATTRO partite:
@@ -62,12 +64,13 @@ if (!isMainThread){
           def, magia, partite: 1, seme, specchio: true,
           agente: (lista, nome, s) => {
             const p = pesi[lista === mia ? 'x' : 'y'];
-            const base = AG.agenteEuristico({ nome, estro: D.seeded(SE.semeEstro(s, lista)) });
-            return p === 'euristica' ? base : RI.agenteRicerca({ AR, base, nome, seme: s, incanta: !!p.incanta, pesi: { ...AR.PESI, ...p } });
+            const base = AG.agenteEuristico({ nome, estro: D.seeded(SE.semeEstro(s, lista)), piano: p.piano || null });
+            return p === 'euristica' || p.euristica ? base : RI.agenteRicerca({ AR, base, nome, seme: s, incanta: !!p.incanta, pesi: { ...AR.PESI, ...p } });
           } });
         const sua = mia === 'x' ? 'y' : 'x';
         for (const g of r) partite.push({ scarto: g.vp[mia] - g.vp[sua],
-                                          esito: !g.vincitore ? 0.5 : g.vincitore === mia ? 1 : 0 });
+                                          esito: !g.vincitore ? 0.5 : g.vincitore === mia ? 1 : 0,
+                                          primo: g.primo ? g.primo === mia : null });
       }
       parentPort.postMessage({ coppia, scenario, seme, partite });
     } catch (e){ parentPort.postMessage({ errore: String(e && e.stack || e).slice(0, 800) }); }
@@ -119,6 +122,11 @@ if (!isMainThread){
   else {
     console.log(`x ${JSON.stringify(pesi.x)}  contro  y ${JSON.stringify(pesi.y)}`);
     console.log(riga(`TUTTE: ${celle.length * 4} partite, semi ${seme}–${seme + semi - 1}`, celle));
+    /* quanto vale muovere per primi, chiunque giochi: lo scarto visto da
+       chi ha mosso per primo, fra le stesse quaterne */
+    const primi = celle.map(c => ({ ...c, partite: c.partite.filter(p => p.primo != null)
+      .map(p => p.primo ? p : { scarto: -p.scarto, esito: 1 - p.esito }) })).filter(c => c.partite.length);
+    if (primi.length) console.log(riga('  chi muove per primo (al posto di x)', primi));
     for (const c of coppie) console.log('  ' + riga(c.map(id => note.find(l => l.id === id).name).join(' – ').slice(0, 56), celle.filter(x => x.coppia.join() === c.join())));
     console.log(`  (un pareggio vale mezza vittoria; ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   }

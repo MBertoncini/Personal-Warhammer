@@ -79,7 +79,8 @@ const A = liste.find(l => l.id === 'lmtl5sa4300nt'), B = liste.find(l => l.id ==
   const a = AR.scontroAtteso(S, tg, orc), b = AR.scontroAtteso(S, orc, tg);
   ok('di fronte, lo scontro è lo stesso visto dai due lati: i valori sono opposti', a.valore === -b.valore && a.diff === -b.diff);
   ok(`la Temple Guard contro gli Orc Mobs vince il round (${a.diff} di risultato, ${a.valore} punti)`, a.diff > 0 && a.valore > 0);
-  ok('e chi perde può scappare, chi vince no', a.rottaLui > 0 && a.rottaMia === 0);
+  /* chi in media vince ogni tanto perde: prima la stima diceva zero */
+  ok('e chi perde scappa più spesso di chi vince', a.rottaLui > a.rottaMia && a.rottaMia >= 0);
   const f = AR.scontroAtteso(S, orc, tg, 'fianco');
   ok('presa di fianco vale di più per chi carica (p. 150)', f.diff > b.diff);
   ok('la probabilità che l inseguimento prenda chi fugge si conta: 2D6 contro 2D6, ≈ 0,556',

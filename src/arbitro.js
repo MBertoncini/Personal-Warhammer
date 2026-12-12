@@ -1762,10 +1762,14 @@ function quellVicino(S, u){
      DA LI' CARICO IO? `portata`, la probabilita' che il turno dopo la
        mia carica arrivi al bersaglio verso cui mi sono mosso.
 
-   Quello che lo scontro atteso non sa, detto una volta: la carica non
-   da' l'impeto qui (e' un round medio, non il primo colpo di chi
-   arriva), l'ordine d'Iniziativa non toglie attacchi a chi mena dopo,
-   e i capi uniti entrano con il reggimento come fa `schieraDi`. E'
+   Quello che lo scontro atteso non sa, detto una volta: e' un round solo, e
+   quelli dopo non li guarda; chi ripiega in ordine lo conta come uno che
+   resta; e i capi uniti entrano con il reggimento come fa `schieraDi`.
+   La rotta segue le regole del test vero (`rottaAttesa`) e chi cade
+   prima di menare non mena (`dopoICaduti`): confrontata con le cariche
+   giocate, sbaglia meno di prima sulle rotte di tutti e due, e le ferite
+   prese sono quelle vere (1,80 contro 1,80; prima 2,01). Resta bassa la
+   rotta di chi subisce: 0,20 contro 0,28. E'
    un'indicazione per scegliere, non una previsione da scrivere nel
    registro: nel registro va quello che i dadi fanno.
    ============================================================ */
@@ -1833,11 +1837,17 @@ export function scontroDiGruppo(S, attaccanti, def){
   const schiere = lista.map(a => ({ ...a, c: { ...schieraDi(S, a.u, a.carica
     ? { ipotesi: { inches: +a.carica.inches || 0, arc: (a.lato === "flank" ? "fianco" : a.lato === "rear" ? "retro" : a.lato) || "fronte" } }
     : {}), face: a.faccia || "fronte" } }));
-  const lorde = schiere.map(a => CB.meleeForecast(a.c, cd).wounds);
+  /* chi e' piu' svelto mena a fila piena, e assottiglia quella dell'altro:
+     il bersaglio mena sul primo caricatore, e solo a lui toglie colpi */
+  const primo = schiere[0], contro = CB.meleeForecast(cd, primo.c);
+  const lorde = schiere.map((a, i) => {
+    const f = CB.meleeForecast(a.c, cd);
+    return i ? f.wounds : dopoICaduti(a.c, cd, f, [{ c: cd }], [contro.wounds]);
+  });
   const somma = lorde.reduce((s, v) => s + v, 0);
   const date = Math.min(wd, somma), scala = somma > 0 ? date / somma : 0;
-  const primo = schiere[0], wa = fer(primo.c, primo.u);
-  const prese = Math.min(wa, CB.meleeForecast(cd, primo.c).wounds);
+  const wa = fer(primo.c, primo.u);
+  const prese = Math.min(wa, dopoICaduti(cd, primo.c, contro, schiere, lorde.map(x => x * scala)));
   /* il lato arriva come lo scrive `declareCharge` — fronte, fianco,
      retro — e la scheda del risultato lo vuole come `melee.js` */
   const fianco = l => l === "flank" || l === "rear" ? l : ML.arcToFlank(l);
@@ -1846,13 +1856,71 @@ export function scontroDiGruppo(S, attaccanti, def){
   const sa = ML.sideScore(carte, [cartaD]).total;
   const sd = ML.sideScore([cartaD], carte).total;
   const diff = sa - sd;
-  const rottaLui = diff > 0 ? ML.breakChances(cd.ld, diff).rout : 0;
-  const rottaMia = diff < 0 ? ML.breakChances(primo.c.ld, -diff).rout : 0;
+  const usA = lista.reduce((t, a) => t + usConCapi(S, a.u), 0) * (1 - prese / wa), usD = usConCapi(S, def) * (1 - date / wd);
+  const scarto = Math.sqrt(date + prese);
+  const rottaLui = rottaAttesa(cd, schiere.map(a => a.c), diff, scarto, usA, usD);
+  const rottaMia = rottaAttesa(primo.c, [cd], -diff, scarto, usD, usA);
   const pa = primo.u.pts || 0, pd = def.pts || 0;
   const valore = (date / wd) * pd - (prese / wa) * pa
                + rottaLui * PRESO_A_DADI_PARI * pd * (1 - date / wd)
                - rottaMia * PRESO_A_DADI_PARI * pa * (1 - prese / wa);
   return { date: r1(date), prese: r1(prese), diff: r1(diff), rottaLui, rottaMia, valore: Math.round(valore) };
+}
+
+/* La probabilita' che `side` rompa dopo un round che in media perde di
+   `diff` (negativo: lo vince). Le regole sono quelle del test vero
+   (`breakFor` in combat.js, p. 154): chi e' schiacciato dal doppio della
+   Forza d'Unita' non ripiega, il Terrore toglie uno al Comando, lo
+   Shieldwall cede invece di ripiegare, e chi e' Unbreakable non tira.
+
+   E il risultato e' una media, non un numero: le ferite oscillano
+   (`scarto`, la deviazione di due conteggi di ferite), e chi in media
+   perde di uno vince spesso. Prima si guardava solo la media: chi
+   perdeva di poco «non rompeva mai» il nemico, e sulle cariche vere lo
+   rompeva una volta su otto. Sette punti della curva, tutti con lo
+   stesso peso. */
+const SETTIMI = [-1.47, -0.79, -0.37, 0, 0.37, 0.79, 1.47];
+function rottaAttesa(side, vincitori, diff, scarto, usVince, usPerde){
+  const f = side.flags || {};
+  if (f.unbreakable) return 0;
+  const ldMod = PS.terrorBreakMod({ winners: vincitori.map(w => w.psych), loser: side.psych || {} }).mod;
+  const shieldwall = !!f.shieldwall && !side.shieldwallUsed && vincitori.some(w => !!w.charged) && !side.loose;
+  const crushed = ML.crushingUS(usVince, usPerde);
+  let p = 0;
+  for (const z of SETTIMI){
+    const perde = Math.round(diff + z * scarto);
+    if (perde <= 0) continue;
+    const c = ML.breakChances(side.ld, perde, { ldMod, crushed, shieldwall });
+    if (f.stubborn && !side.stubbornUsed && c.rout > c.give) continue;
+    p += c.rout;
+  }
+  return p / SETTIMI.length;
+}
+/* Le ferite che `c` fa davvero: chi cade prima di menare non mena (pp.
+   146 e 150). Quanti colpi costano i caduti per mano di chi e' piu' svelto
+   lo conta `fallenCut`, lo stesso dell'assalto vero: cadono prima le
+   estremita' della fila, e chi tocca per ultimo. I caduti attesi non sono
+   un numero intero, e si sta fra i due vicini. I capi uniti, l'urto della
+   carica e chi e' un modello solo menano finche' stanno in piedi. */
+function dopoICaduti(c, nemico, previsione, schiere, ferite){
+  const mio = ML.speedOf(c);
+  const prima = schiere.reduce((t, a, i) => {
+    const v = ML.speedOf(a.c);
+    return t + (v.rank > mio.rank || (v.rank === mio.rank && v.i > mio.i) ? ferite[i] : 0);
+  }, 0) / Math.max(1, c.w || 1);
+  if (!(prima > 0)) return previsione.wounds;
+  const ct = CB.contact(c, nemico);
+  let resta = 1, toccano = 1;
+  if (ct.rank + ct.pressed + ct.support <= 1) resta = toccano = prima >= 1 ? 0 : 1;
+  else if (ct.troop > 0){
+    const giu = Math.floor(prima), q = prima - giu;
+    const via = n => CB.fallenCut(c, [ct], n)[0], tocca = n => CB.stillTouching([ct], n)[0];
+    resta = Math.max(0, 1 - ((1 - q) * via(giu) + q * via(giu + 1)) / ct.troop);
+    toccano = ct.front > 0 ? ((1 - q) * tocca(giu) + q * tocca(giu + 1)) / ct.front : 1;
+  }
+  const gruppi = previsione.groups;
+  if (!gruppi || !gruppi.length) return previsione.wounds * resta;
+  return gruppi.reduce((t, g) => t + g.wounds * (g.character || g.auto ? 1 : g.mount ? toccano : resta), 0);
 }
 
 /* ============================================================

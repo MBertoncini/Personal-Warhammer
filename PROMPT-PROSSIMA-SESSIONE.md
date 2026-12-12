@@ -775,10 +775,24 @@ Quello che resta aperto, in ordine di valore:
   e' largo quattordici punti. **Da qui non conviene aggiungere altri
   termini a `valuta`**: guardare avanti in tutto vale tre punti, e il
   margine e' piu' probabile nelle due voci qui sotto;
-- **muovere per primi costa** nella misura di sopra (−161 punti,
-  intervallo lontano da zero): e' una cosa delle euristiche, non del
-  libro, ma vuol dire che il gioco delle distanze di chi muove per primo
-  e' ancora sbagliato — avanza dentro la carica dell'altro;
+- ~~muovere per primi costa (−161 punti)~~ — rimisurato il 2026-12-12
+  su nove coppie di liste e sei tavoli: **non e' piu' vero**. Fra serie
+  di semi diverse lo scarto di chi muove per primo va da −47 a +55 punti
+  e cambia segno: quattro semi non bastano a dire da che parte sta.
+- **l'euristica, toccata il 2026-12-12**: contro quella di prima vince il
+  53% (51–55%), +28 punti (9…48), 1728 partite su semi mai usati.
+  Sono due cose. (1) Carica dal 20% in su invece che dal 50 (con l'estro
+  fra 10 e 30% invece che fra 35 e 75): da sola vale il 52% (50–53%),
+  +26 (11…40). (2) `scontroAtteso` conta la rotta con le regole del test
+  vero (Unbreakable, Terrore, Stubborn, Shieldwall, il doppio della Forza
+  d'Unita'), il risultato che oscilla, e chi cade prima di menare: sulle
+  cariche giocate sbaglia meno, ma le partite non le sposta (51%, 49–53%).
+  Chi guarda avanti, con tutte e due, resta pari a prima: 50% (48–53%).
+  Provate e lasciate stare, perche' non cambiano niente: `distanze`,
+  `rischio`/`danno`, `marcia`, `esito`, `obiettivi`, `tieniTiro`, e
+  scegliere la carica che rende di piu' invece della piu' probabile.
+  Peggiorano: caricare solo dal 95% (47%) e non unire i capi (45%).
+  Resta bassa la stima della rotta di chi subisce: 0,20 contro 0,28;
 - l'assegnazione delle cariche non conta il costo di una carica fallita
   (l'unita' resta scoperta): oggi lo pesa solo la probabilita';
 - lo schieramento resta una griglia 5×3 senza ruoli: e' la prossima cosa

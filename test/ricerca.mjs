@@ -163,6 +163,51 @@ console.log('\nlo scontro di più caricatori (p. 153)');
      due.date > uno.date && due.diff > uno.diff && due.rottaLui >= uno.rottaLui);
 }
 
+console.log('\nla rotta attesa segue le regole del test vero (p. 154)');
+{
+  const prova = (cambia = () => {}) => {
+    const G = tavolo([['Temple Guard', 24, 19, 0], ['Orc Mobs', 24, 10, 180]]);
+    const tg = G.units.find(u => u.name === 'Temple Guard'), orc = G.units.find(u => u.name === 'Orc Mobs');
+    cambia(tg, orc);
+    return AR.scontroAtteso(G, tg, orc, 'fronte', 'fronte', { inches: 6 });
+  };
+  const regola = nome => u => { u.rules = [...(u.rules || []), nome]; };
+  const base = prova();
+  ok(`la Temple Guard in media vince di ${base.diff}, e rompe gli Orchi il ${Math.round(base.rottaLui * 100)}%`, base.diff > 0 && base.rottaLui > 0);
+  ok('chi è Unbreakable non rompe mai', prova((tg, orc) => regola('Unbreakable')(orc)).rottaLui === 0);
+  ok('il Terrore di chi vince lo fa rompere di più (−1 al Comando)', prova(tg => regola('Terror')(tg)).rottaLui > base.rottaLui);
+  const pochi = prova((tg, orc) => { orc.lost = orc.models - 5; });
+  ok(`chi è schiacciato dal doppio della Forza d Unità non ripiega, e rompe di più (${Math.round(pochi.rottaLui * 100)}%)`, pochi.rottaLui > base.rottaLui);
+
+  /* chi cade prima di menare non mena (pp. 146 e 150) */
+  const svelti = prova(tg => { tg.stats = { ...tg.stats, I: '9' }; }), lenti = prova((tg, orc) => { orc.stats = { ...orc.stats, I: '10' }; tg.stats = { ...tg.stats, I: '1' }; });
+  const tardi = prova((tg, orc) => { orc.stats = { ...orc.stats, I: '10' }; tg.stats = { ...tg.stats, I: '1' }; });
+  ok(`e vale anche per chi carica, contro un nemico più svelto (${tardi.date} invece di ${svelti.date})`, tardi.date < svelti.date);
+  ok(`chi mena dopo mena con meno modelli (${svelti.prese} ferite invece di ${lenti.prese})`, svelti.prese < lenti.prese);
+}
+{
+  /* in media pari, o quasi: i dadi oscillano, e prima la rotta era zero */
+  const G = tavolo([['Skink Skirmishers 1', 24, 14.2, 0], ['Orc Mobs', 24, 10, 180]]);
+  const sk = G.units.find(u => u.name === 'Skink Skirmishers 1'), orc = G.units.find(u => u.name === 'Orc Mobs');
+  orc.lost = orc.models - 4;
+  const r = AR.scontroAtteso(G, sk, orc, 'fronte', 'fronte', { inches: 3 });
+  ok(`con il risultato in bilico (${r.diff}) possono rompere tutti e due (${Math.round(r.rottaLui * 100)}% e ${Math.round(r.rottaMia * 100)}%)`,
+     Math.abs(r.diff) < 2 && r.rottaLui > 0 && r.rottaMia > 0);
+}
+
+console.log('\nda che probabilità l euristica carica');
+{
+  const carica = async (chance, estro) => {
+    const list = [{ id: 'carica', uid: 1, target: 2, nome: 'A', contro: 'B', chance, esito: 20, why: '' }, { id: 'avanti', why: '' }];
+    const r = await AG.agenteEuristico({ estro }).scegli({ opzioni: { casella: 'cariche', who: 'A', list }, stato: {} });
+    return !!r.scelta && r.scelta.id === 'carica';
+  };
+  ok('una carica al 25% che rende si prova', await carica(0.25) === true);
+  ok('una al 5% no', await carica(0.05) === false);
+  const soglie = Array.from({ length: 60 }, (_, i) => AG.pianoDa(D.seeded(i + 1)).carica);
+  ok(`con l estro la soglia sta fra il 10 e il 30% (${Math.min(...soglie)}–${Math.max(...soglie)})`, soglie.every(v => v >= 0.1 && v <= 0.3) && new Set(soglie).size > 5);
+}
+
 console.log('\nchi guarda avanti');
 {
   /* gli Skink a un pollice dai Black Orc: la carica arriva sempre, e ci
