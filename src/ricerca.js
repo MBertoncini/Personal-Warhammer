@@ -27,7 +27,14 @@
  *     rimette dopo: la partita tira gli stessi dadi con o senza chi ci
  *     pensa sopra.
  *
- *   TUTTO IL RESTO — schieramento, magia, sfide — lo fa l'euristica.
+ *   LA MAGIA, solo con `incanta`: quale incantesimo e su quale bersaglio,
+ *     provandoli riusciti e pesandoli per la probabilita' che riescano.
+ *     Di suo e' spenta: sceglie bersagli piu' sensati da leggere, ma su
+ *     864 partite (`tools/confronta-ia.mjs`) vince il 50%, e fra le due
+ *     liste con piu' maghi il 42%.
+ *
+ *   TUTTO IL RESTO — schieramento, incantesimi, sfide — lo fa
+ *     l'euristica.
  *
  * E' un passo solo, non una ricerca ad albero: una partita dura poco
  * meno di un secondo, e cento simulazioni per ogni decisione la
@@ -46,7 +53,7 @@ const MOSSE = new Set(["avanza", "accosta", "marcia", "ferma", "aggira", "riform
 const TIRI = new Set(["tira", "bombarda", "fulmina", "cannoneggia", "grappola", "fiamma"]);
 
 export function agenteRicerca({ AR, base = null, nome = "ricerca", campioni = 3, soglia = 5, seme = 1,
-                               avversario = null } = {}){
+                               avversario = null, pesi = AR.PESI, incanta = false } = {}){
   const euristica = base || agenteEuristico({ nome: nome + " (euristica)" });
   /* chi risponde nelle copie: l'euristica, senza estro, per tutte e due
      le parti — il modello di un avversario ragionevole, non di uno bravo */
@@ -59,13 +66,15 @@ export function agenteRicerca({ AR, base = null, nome = "ricerca", campioni = 3,
     const T = AR.clona(S);
     const r = AR.apply(T, mossa);
     if (!r.ok) return null;
-    for (let i = 0; i < 12 && !T.finita; i++){
+    /* senza una domanda in sospeso non c'e' niente da aspettare: l'elenco
+       delle mosse, che e' la meta' del tempo di una prova, non si fa */
+    for (let i = 0; i < 12 && !T.finita && T.pending; i++){
       const o = AR.options(T);
-      if (!T.pending || o.player === me) break;
+      if (o.player === me) break;
       const s = await lui.scegli({ opzioni: o, stato: T });
       if (!s || !s.scelta || !AR.apply(T, s.scelta).ok) break;
     }
-    return AR.valuta(T, me);
+    return AR.valuta(T, me, pesi);
   }
 
   /* la media su qualche dado finto; la sorgente vera si rimette sempre */
@@ -80,6 +89,45 @@ export function agenteRicerca({ AR, base = null, nome = "ricerca", campioni = 3,
       }
     } finally { D.setSource(vera); }
     return valori.length ? valori.reduce((s, v) => s + v, 0) / valori.length : null;
+  }
+
+  /* ---- la magia ----
+     Che incantesimo, e su chi. Con i dadi veri tre lanci su cinque
+     fallirebbero e la prova non direbbe niente: qui il lancio si fa
+     riuscire (un 5 e un 6, che non sono ne' un fiasco ne' una
+     perfezione), nessuno lo dissolve, e quello che rende in piu' della
+     posizione di adesso si pesa per la probabilita' vera che l'opzione
+     porta scritta. Chi dissolve dall'altra parte e' lo stesso per tutti
+     gli incantesimi del turno, e nella scelta non conta. */
+  function provaLancio(S, x, me, k){
+    const T = AR.clona(S), r = D.seeded(((seme * 7919) ^ (passo * 104729) ^ (k * 1299709)) >>> 0 || 1);
+    const primi = [4, 5];
+    D.setSource(n => primi.length ? primi.shift() : r(n));
+    if (!AR.apply(T, x).ok) return null;
+    if (T.pending && T.pending.kind === "dissolvi") AR.apply(T, { id: "lascia" });
+    return AR.valuta(T, me, pesi);
+  }
+  function scegliLancio(S, lista, me, suggerito, rSugg){
+    const vera = D.getSource(), ora = AR.valuta(S, me, pesi), valutati = [];
+    try {
+      for (const x of lista){
+        /* i colpi hanno i loro dadi, e si campionano; una benedizione o
+           una maledizione fa sempre la stessa cosa */
+        const volte = x.attesa > 0 ? campioni : 1, v = [];
+        for (let k = 0; k < volte; k++){
+          const y = provaLancio(S, x, me, k);
+          if (y != null) v.push(y);
+        }
+        if (v.length) valutati.push({ x, v: x.chance * (v.reduce((a, b) => a + b, 0) / v.length - ora) });
+      }
+    } finally { D.setSource(vera); }
+    valutati.sort((a, b) => b.v - a.v);
+    const top = valutati[0], sugg = valutati.find(y => y.x === suggerito);
+    /* se nessuno sposta niente si lancia quello dell'euristica: un
+       incantesimo tentato non costa, e il fiasco e' uno su trentasei */
+    if (!top || top.v < 1 || (sugg && top.v - sugg.v < 1)) return rSugg;
+    return { scelta: top.x, perche: `${top.x.nome} lancia${top.x.contro ? " su " + top.x.contro : ""}: guardando un passo avanti rende ${Math.round(top.v)} punti` +
+      (sugg ? `, contro ${Math.round(sugg.v)} di ${suggerito.contro || "quello di prima"}` : "") + ` — ${top.x.why}` };
   }
 
   /* ---- le cariche: l'assegnazione golosa ---- */
@@ -141,6 +189,17 @@ export function agenteRicerca({ AR, base = null, nome = "ricerca", campioni = 3,
         return scegliProvando(S, l, me, ctx, "reagisce");
       }
       if (S.pending) return euristica.scegli(ctx);
+
+      /* LA MAGIA: gli incantesimi del mago che l'euristica farebbe
+         lanciare, su tutti i bersagli. Gli assalti no: si lanciano a
+         mischia aperta, e li' decide il duello dei dadi */
+      if (incanta && l.some(x => x.id === "lancia") && (o.casella === "congiura" || o.casella === "tiro")){
+        const r = await euristica.scegli(ctx), x = r && r.scelta;
+        if (x && x.id === "lancia"){
+          const suoi = l.filter(y => y.id === "lancia" && y.uid === x.uid && y.chance >= 0.25);
+          return suoi.length < 2 ? r : scegliLancio(S, suoi, me, x, r);
+        }
+      }
 
       /* IL MOVIMENTO E IL TIRO: le mosse dell'unita' che l'euristica
          muoverebbe, tutte, provate */

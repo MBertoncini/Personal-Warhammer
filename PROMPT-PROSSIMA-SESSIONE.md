@@ -757,14 +757,24 @@ Sei punti, tutti dentro, con le prove (`test/statistica.mjs`,
    golosa su `scontroDiGruppo`, mosse tiri e reazioni provati su
    `AR.clona` con `AR.valuta`. Gioca la Sfida quando non c'e' la chiave.
    Contro l'euristica, stessa lista a specchio, 80 partite: vince il 63%
-   (95%: 52–72%).
+   (95%: 52–72%). Rimisurato il 2026-12-12 su nove coppie di liste e
+   sei tavoli, 648 partite: 53% (49–56%), +36 punti vittoria.
 
 Quello che resta aperto, in ordine di valore:
 
-- **la valutazione non sa la magia ne' il tiro del turno che viene**
-  (`PESI` in `arbitro.js`): chi guarda avanti non si ripara dagli
-  arcieri. E i pesi sono a occhio: un esperimento che li fa variare con
-  lo specchio direbbe quali contano;
+- ~~la valutazione non sa la magia ne' il tiro del turno che viene~~ —
+  provato il 2026-12-12, e **non serve**: `fuocoAtteso` (`arbitro.js`)
+  conta il fuoco di questo turno e del prossimo, `incanta`
+  (`ricerca.js`) prova gli incantesimi su ogni bersaglio, e contro chi
+  non li sa fanno 50%, 50% e 49% su 864 partite l'uno. Restano nel
+  codice, spenti (`PESI.tiroOra/tiro/tiroDopo` a zero, `incanta: false`),
+  con le loro prove. Il fuoco cambia due o tre decisioni a partita; la
+  magia ne cambia di piu', ma fra le due liste con piu' maghi fa il 42%
+  (34–49%), e il perche' non e' stato cercato. I pesi si confrontano
+  con `tools/confronta-ia.mjs`: 200 partite non bastano, l'intervallo
+  e' largo quattordici punti. **Da qui non conviene aggiungere altri
+  termini a `valuta`**: guardare avanti in tutto vale tre punti, e il
+  margine e' piu' probabile nelle due voci qui sotto;
 - **muovere per primi costa** nella misura di sopra (−161 punti,
   intervallo lontano da zero): e' una cosa delle euristiche, non del
   libro, ma vuol dire che il gioco delle distanze di chi muove per primo

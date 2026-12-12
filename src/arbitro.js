@@ -1859,7 +1859,7 @@ export function scontroDiGruppo(S, attaccanti, def){
    IL VALORE DI UNA POSIZIONE
    Per guardare avanti (`ricerca.js`) serve un numero che dica quanto
    una posizione e' buona per una parte. E' in punti di lista, la moneta
-   dei punti vittoria, ed e' la somma di quattro cose:
+   dei punti vittoria, ed e' la somma di sei cose:
 
      1. il punteggio di adesso (`punteggio`, p. 286): unita' distrutte,
         in fuga, sotto un quarto, generale, stendardo, obiettivi;
@@ -1877,11 +1877,162 @@ export function scontroDiGruppo(S, attaccanti, def){
         tesoro senza toccarlo valeva zero, e la ricerca lasciava gli
         schermagliatori fermi a guardarlo.
 
+     6. il fuoco (`fuocoAtteso`): le frecce, le macchine e i dardi
+        magici che una parte si aspetta di mettere a segno. Chi e' di
+        turno e non ha ancora tirato lo fa ADESSO (`tiroOra`), e dopo
+        tocca all'altro (`tiro`); il fuoco di chi e' di turno fra un
+        giro intero pesa meno (`tiroDopo`). OGGI E' SPENTO: i tre pesi
+        stanno a zero, perche' acceso non fa vincere di piu'.
+        `tools/confronta-ia.mjs`, 864 partite contro chi non lo sa: 50%
+        con `tiroOra` a 0,5, 49% con `tiro` a 0,5 e `tiroDopo` a 0,25
+        (2026-12). Cambia due o tre decisioni a partita.
+
    I pesi sono dell'euristica, non del libro, e stanno in un posto solo
-   (`PESI`): chi fa esperimenti li cambia qui. Quello che il valore non
-   sa: la magia e il tiro del turno che viene.
+   (`PESI`): chi fa esperimenti li cambia qui, o li passa a
+   `agenteRicerca`. Quello che il valore non sa: il panico di chi perde un quarto dei modelli sotto il
+   tiro, e il «tira e tieni» di chi viene caricato.
    ============================================================ */
-export const PESI = Object.freeze({ ferite: 0.5, mischia: 1, prossimo: 1, dopo: 0.5, obiettivi: 1, avvicina: 0.5 });
+export const PESI = Object.freeze({ ferite: 0.5, mischia: 1, prossimo: 1, dopo: 0.5, obiettivi: 1, avvicina: 0.5,
+                                    tiroOra: 0, tiro: 0, tiroDopo: 0 });
+
+/* Quante perdite si aspetta `u` su `t` con quest'arma: lo smistamento di
+   `opzioniTiro` fra le procedure del libro, ma senza chiedersi se puo'
+   tirare adesso — lo chiede chi chiama. `g` e' quello che `guarda` ha
+   visto, `d` i pollici. */
+function perditeDalTiro(S, u, t, arma, d, g){
+  const palla = SH.cannonOf(arma);
+  if (palla){
+    const f = d <= palla.banda.max + 20 ? previsionePalla(S, u, t, arma, palla, caselleDellaPalla(S, u)) : null;
+    return Math.max(f ? f.kills : 0, d <= SH.GRAPESHOT.range ? previsioneGrappola(S, u, t).kills : 0);
+  }
+  const fiamma = SH.flameOf(arma);
+  if (fiamma){
+    const f = previsioneFiamma(S, u, t, arma, fiamma, caselleDellaFiamma(S, u));
+    return f ? f.kills : 0;
+  }
+  if (SH.lineShotOf(arma)) return previsioneFulmine(S, u, t, arma).kills;
+  const bomba = bombardaDi(u, arma);
+  if (bomba) return bomba.known && d >= bomba.banda.min ? previsioneBombarda(S, u, t, arma, bomba).kills : 0;
+  const gittata = stat(arma.range);
+  const coperto = ignoraRiparo(u, arma) || grande(t) || capiDi(S, t).some(grande) ? "" : g.cover;
+  const mods = SH.shootMods({ long: d > gittata / 2, moved: haMosso(u), cover: coperto,
+                              looseTarget: !!t.loose, weaponFlags: SH.weaponFlagsOf(arma) }).total;
+  if (SH.organOf(arma)) return previsioneOrgano(u, t, arma, mods).kills;
+  const rf = raffica(S, u, arma, mods, { t });
+  return CB.shootForecast(u, t, { weapon: arma, mods: mods + rf.mod, shots: rf.shots }).kills;
+}
+
+/* Fin dove arriva un'arma, in pollici. Il cannone e il lanciafiamme
+   arrivano oltre la gittata scritta, e il fulmine fin dove lo portano i
+   dadi: sono gli stessi tetti di `opzioniTiro`. */
+function portataArma(u, arma){
+  const palla = SH.cannonOf(arma), fiamma = SH.flameOf(arma), linea = SH.lineShotOf(arma);
+  if (palla) return palla.banda.max + 20;
+  if (fiamma) return fiamma.banda.max + 10 + SH.TEMPLATES.teardrop.len;
+  if (linea) return (linea.banda.n || 1) * (linea.banda.die || 6);
+  const bomba = bombardaDi(u, arma);
+  return bomba ? (bomba.known ? bomba.banda.max : 0) : stat(arma.range);
+}
+
+/* Il prossimo turno di una parte: che numero ha, e se si gioca. Nel
+   turno sei di sei il fuoco del turno dopo non esiste. */
+function prossimoTurno(S, chi){
+  const n = chi === S.army || chi === (S.primo || "A") ? S.turno + 1 : S.turno;
+  return S.rounds && n > S.rounds ? null : n;
+}
+
+/* IL FUOCO ATTESO
+   Quanto vale, in punti di lista, il fuoco che `chi` mette sull'altro:
+   `ora` in questo turno, altrimenti nel suo prossimo.
+
+   Ogni tiratore prende il bersaglio che gli rende di piu', e quello che
+   uno ha gia' abbattuto l'altro non lo abbatte di nuovo (`resto`). Chi
+   puo' ancora muoversi prima di tirare arriva piu' lontano del suo
+   Movimento e si gira, ma tira da chi ha mosso; se l'arma e' «o si muove
+   o tira» resta dov'e'. La vista e' quella di adesso, dal posto di
+   adesso: dove andra' per vedere meglio non lo sa.
+
+   I dardi magici contano per la probabilita' che riescano, e per quella
+   che il mago dall'altra parte non li dissolva. */
+export function fuocoAtteso(S, chi, { ora = false } = {}){
+  const bersagli = inCampo(S, altro(chi)).filter(t => !isJoined(t) && !ingaggiata(S, t) && alive(t) > 0);
+  const quando = ora ? S.turno : prossimoTurno(S, chi);
+  if (!bersagli.length || quando == null) return 0;
+  const inMosse = S.casella <= CASELLE.findIndex(c => c.id === "mosse");
+  const resto = new Map(bersagli.map(t => [t.uid, alive(t)]));
+  const piuInLa = u => !macchina(u) && !ingaggiata(S, u) && (!ora || (inMosse && !u.moved && !haCaricato(u)));
+  let tot = 0;
+  const colpisci = (scelte) => {
+    let top = null;
+    for (const { t, perdite, p = 1 } of scelte){
+      const k = p * Math.min(resto.get(t.uid), perdite), v = k / (t.models || 1) * (t.pts || 0);
+      if (v > 0 && (!top || v > top.v)) top = { t, k, v };
+    }
+    if (top){ resto.set(top.t.uid, resto.get(top.t.uid) - top.k); tot += top.v; }
+  };
+
+  for (const u of inCampo(S, chi)){
+    if (u.fled || ingaggiata(S, u) || (ora && (u.shot || stupida(S, u)))) continue;
+    if (u.nonTira && quando <= u.nonTira) continue;
+    const arma = CB.rangedWeapons(u)[0];
+    if (!arma) continue;
+    const wf = SH.weaponFlagsOf(arma);
+    if (ora && !SH.canShoot({ charged: haCaricato(u), marched: !!(u.moved && u.moved.kind === "march"),
+                              moved: haMosso(u), weaponFlags: wf }).can) continue;
+    const portata = portataArma(u, arma);
+    const passo = piuInLa(u) && !wf.moveOrShoot ? movimento(S, u).move || 0 : 0;
+    const moved = u.moved, radunata = u.radunata, scelte = [];
+    try {
+      for (const t of bersagli){
+        const d = distanza(S, u, t);
+        if (d > portata + passo) continue;
+        const g = guarda(S, u, t);
+        if (!g.sees) continue;
+        const daFermo = d <= portata && (vedeIntorno(u) || nelFronte(S, u, t));
+        if (!daFermo && !passo) continue;
+        if (!ora || passo){ u.moved = daFermo ? null : { kind: "move", inches: passo }; u.radunata = false; }
+        scelte.push({ t, perdite: perditeDalTiro(S, u, t, arma, Math.min(d, portata), g) });
+      }
+    } finally { u.moved = moved; u.radunata = radunata; }
+    colpisci(scelte);
+  }
+
+  if (magico(S) && !(ora && fermo(S, chi, "lancio"))) for (const u of maghiDi(S, chi)){
+    const host = ospite(S, u), m = u.mago;
+    if (host.fled || ingaggiata(S, host) || (ora && stupida(S, u))) continue;
+    const passo = piuInLa(host) ? movimento(S, host).move || 0 : 0;
+    for (const id of [...(m.level > 0 ? m.known : []), ...m.vincolati]){
+      const sp = magico(S).spell(id);
+      if (!sp || sp.type !== "missile" || !MG.hitsOf(sp) || !MG.applies(sp)) continue;
+      if (ora && giaLanciati(S, u).includes(sp.id)) continue;
+      const scelte = [];
+      for (const t of bersagli){
+        const d = distanza(S, host, t);
+        if (d > MG.rangeOf(sp) + passo || (!passo && !nelArco(S, host, t)) || vistaTagliata(S, host, t)) continue;
+        const mod = resistenza(S, u, t).mod + configurazione(S, u, sp).mod;
+        const p = MG.castOdds({ level: m.level, cv: sp.cv, bound: !!sp.bound, power: sp.potere || 0, mod }).cast;
+        scelte.push({ t, perdite: attesaColpi(sp, t), p: p * (1 - dissolvono(S, u, host, sp)) });
+      }
+      colpisci(scelte);
+    }
+  }
+  return tot;
+}
+/* il bersaglio nell'arco di 90° davanti al fronte (p. 137) */
+const nelFronte = (S, u, t) => FM.arcOfPoly(cornersOf(t, S.units), boxOf(u, S.units)).has.includes("fronte");
+
+/* quanto e' probabile che dall'altra parte qualcuno dissolva un lancio
+   medio: sette coi dadi piu' il Livello, o quanto basta per riuscire */
+function dissolvono(S, mago, host, sp){
+  const contro = Math.max(sp.cv || 0, 7 + (sp.bound ? sp.potere || 0 : mago.mago.level || 0));
+  let p = 0;
+  for (const d of dissolutori(S, altro(mago.army))){
+    const qui = ospite(S, d), level = livelloDissolvi(d);
+    if (qui.fled || ingaggiata(S, qui) || stupida(S, d) || !(level > 0) || distanza(S, host, qui) > MG.dispelRange(level)) continue;
+    p = Math.max(p, MG.dispelOdds({ level, against: contro, bound: !!sp.bound }).dispel);
+  }
+  return p;
+}
 
 export function valuta(S, army, pesi = PESI){
   const lui = altro(army);
@@ -1921,6 +2072,14 @@ export function valuta(S, army, pesi = PESI){
   };
   v -= (prossimo === lui ? pesi.prossimo : pesi.dopo) * cariche(lui, army);
   v += (prossimo === army ? pesi.prossimo : pesi.dopo) * cariche(army, lui);
+
+  /* il fuoco: di chi e' di turno se non ha ancora tirato, dell'altro
+     subito dopo, e di nuovo il suo fra un giro */
+  const segno = S.army === army ? 1 : -1, tocca = altro(S.army);
+  if (pesi.tiroOra && S.casella <= CASELLE.findIndex(c => c.id === "tiro"))
+    v += segno * pesi.tiroOra * fuocoAtteso(S, S.army, { ora: true });
+  if (pesi.tiro) v -= segno * pesi.tiro * fuocoAtteso(S, tocca);
+  if (pesi.tiroDopo) v += segno * pesi.tiroDopo * fuocoAtteso(S, S.army);
 
   const pezzi = (S.sc.terrain || []).filter(t => OBIETTIVI[t.kind]);
   if (pezzi.length){
