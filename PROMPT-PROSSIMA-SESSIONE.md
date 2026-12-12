@@ -795,8 +795,27 @@ Quello che resta aperto, in ordine di valore:
   Resta bassa la stima della rotta di chi subisce: 0,20 contro 0,28;
 - l'assegnazione delle cariche non conta il costo di una carica fallita
   (l'unita' resta scoperta): oggi lo pesa solo la probabilita';
-- lo schieramento resta una griglia 5×3 senza ruoli: e' la prossima cosa
-  da far guardare avanti, e l'esperimento c'e' gia' per misurarla.
+- ~~lo schieramento resta una griglia 5×3 senza ruoli~~ — provato il
+  2026-12-12, e **con l'euristica di oggi dove ci si schiera non conta**.
+  Le prove erano in una copia, e nel codice non e' entrato niente: fra i
+  posti buoni (non murati, non dietro un amico) si sceglieva con una
+  regola invece che con la colonna a caso del piano.
+  - Le disposizioni estreme, 864 partite l'una: tutti al centro 50% e
+    48%, tutti ai lati 49%, tutti a sinistra 48%.
+  - I ruoli: tiratori al centro 50%, tiratori ai lati e mischia al centro
+    49%, tiratori lontani da chi li caricherebbe 47% (45–49%, peggio).
+  - L'ordine di posa: prima le care 49%, prima le economiche 48%, prima
+    chi tira 48%.
+  - Mettersi davanti al nemico gia' posato contro cui `scontroAtteso`
+    rende di piu': +21 e +21 punti su due serie da quattro semi, +34
+    guardando solo entro 8″; poi, su dodici semi nuovi e 2592 partite,
+    49% (48–51%), +1 (−17…18). **Quattro semi ingannano**: il piano
+    dell'euristica dipende solo da seme e lista, quindi sono otto piani
+    in tutto, e l'intervallo stampato non lo sa.
+  Il perche' non e' dimostrato. L'ipotesi: chi si muove va verso il
+  nemico piu' vicino ovunque sia, e un piano di schieramento senza un
+  piano di movimento che lo segua si perde al primo turno. Prima di
+  riprovare i ruoli serve quello.
 
 ---
 
