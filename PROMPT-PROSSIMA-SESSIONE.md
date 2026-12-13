@@ -812,10 +812,23 @@ Quello che resta aperto, in ordine di valore:
     49% (48–51%), +1 (−17…18). **Quattro semi ingannano**: il piano
     dell'euristica dipende solo da seme e lista, quindi sono otto piani
     in tutto, e l'intervallo stampato non lo sa.
-  Il perche' non e' dimostrato. L'ipotesi: chi si muove va verso il
-  nemico piu' vicino ovunque sia, e un piano di schieramento senza un
-  piano di movimento che lo segua si perde al primo turno. Prima di
-  riprovare i ruoli serve quello.
+  L'ipotesi era che si perdesse al primo turno, con chi si muove che va
+  verso il nemico piu' vicino ovunque sia: e il piano di movimento,
+  provato il 2026-12-13, non ha cambiato niente neanche lui.
+- ~~un piano di movimento~~ — provato il 2026-12-13 in una copia, 864
+  partite l'una contro l'euristica di oggi, e **nessuno serve**:
+  l'arbitro offre i tre nemici liberi piu' vicini invece di uno e si va
+  verso quello contro cui `scontroAtteso` rende di piu' (50% e 51%);
+  si va dove sta gia' andando un amico, per arrivare in due (48%, −23);
+  chi e' piu' avanti della linea dei suoi di 6″ o 12″ aspetta (49% e
+  49%); tutto insieme 49%. Ogni piano cambia davvero le mosse (in otto
+  partite di prova, 13 su 19). Il movimento conta — **muovere a caso**
+  fa il 42% (38–47%), −95 punti — ma «verso il nemico piu' vicino» ne
+  prende gia' quasi tutto. Con i ritocchi a schieramento, movimento e
+  soglie l'euristica sembra a un massimo locale: l'unico guadagno
+  confermato del 12-13 dicembre e' la soglia di carica. Per andare oltre
+  servirebbe un'altra cosa, non un'altra soglia: guardare piu' turni
+  avanti, o imparare i pesi dalle partite.
 
 ---
 
