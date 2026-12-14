@@ -1,4 +1,4 @@
-/* Schieramento Old World — chi guarda una mossa avanti
+/* Schieramento Old World — chi guarda una mossa avanti, o un turno
  *
  * L'euristica (`agente.js`) decide una unita' alla volta con un elenco
  * di regole in fila: la prima che si applica vince. Non si chiede mai
@@ -42,6 +42,23 @@
  * valutazioni per turno, e la differenza con l'euristica la misura
  * `node tools/partita.mjs --partite N --specchio --ricerca x`.
  *
+ * IL TURNO DOPO, solo con `orizzonte: "suo"`: la copia non si misura
+ * appena l'avversario ha risposto, ma si gioca avanti — il resto del
+ * nostro turno e tutto il suo, con l'euristica senza estro da tutte e
+ * due le parti — finche' la mano torna a noi. Cosi' la mossa si paga
+ * con la carica che subisce davvero e con la mischia che ne viene, non
+ * con la stima di `valuta`. I dadi delle copie sono PER GESTO
+ * (`D.seededPerGesto`): due mosse a confronto tirano gli stessi dadi per
+ * la stessa carica e lo stesso colpo, anche se prima ne hanno pescati
+ * un numero diverso; con un flusso solo il rumore di un turno intero
+ * copriva la differenza fra le mosse (52%, +7 punti su 432 partite,
+ * contro +58 con i dadi per gesto sugli stessi semi).
+ * Misurato contro chi guarda un passo solo, `tools/confronta-ia.mjs`
+ * su otto semi mai usati (3001-3008), 1728 partite: 52% (50-54%),
+ * +23 punti (2…45). Costa: una partita passa da 5 a circa 60 secondi
+ * per chi ci pensa, trecentoquaranta copie giocate a partita, da 170 ms
+ * l'una. Di suo e' spento.
+ *
  * Il «perche'» resta quello di un giocatore: la mossa scelta porta i
  * numeri che l'hanno fatta scegliere.
  */
@@ -53,12 +70,34 @@ const MOSSE = new Set(["avanza", "accosta", "marcia", "ferma", "aggira", "riform
 const TIRI = new Set(["tira", "bombarda", "fulmina", "cannoneggia", "grappola", "fiamma"]);
 
 export function agenteRicerca({ AR, base = null, nome = "ricerca", campioni = 3, soglia = 5, seme = 1,
-                               avversario = null, pesi = AR.PESI, incanta = false } = {}){
+                               avversario = null, pesi = AR.PESI, incanta = false,
+                               orizzonte = 0 } = {}){
   const euristica = base || agenteEuristico({ nome: nome + " (euristica)" });
   /* chi risponde nelle copie: l'euristica, senza estro, per tutte e due
      le parti — il modello di un avversario ragionevole, non di uno bravo */
   const lui = avversario || agenteEuristico({ nome: "avversario immaginato" });
   let passo = 0;
+  /* chi gioca nelle copie oltre la risposta: tutti e due senza estro,
+     e non l'euristica vera, che dall'estro pescherebbe e cambierebbe
+     le sue scelte della partita vera */
+  const noiDopo = agenteEuristico({ nome: "noi immaginati" }), luiDopo = agenteEuristico({ nome: "lui immaginato" });
+
+  /* il turno dopo: si gioca finche' la mano, passata all'avversario,
+     torna a noi senza domande in sospeso. Il tetto ai passi e' una
+     cintura: una partita intera ne fa qualche centinaio */
+  async function giocaAvanti(T, me){
+    let suo = T.army !== me;
+    for (let i = 0; i < 3000 && !T.finita; i++){
+      if (T.army !== me) suo = true;
+      else if (suo && !T.pending) break;
+      const o = AR.options(T);
+      if (!o.list.length) break;
+      const s = await (o.player === me ? noiDopo : luiDopo).scegli({ opzioni: o, stato: T });
+      const m = s && s.scelta;
+      if (!AR.apply(T, m).ok && m && m.id !== "avanti") AR.apply(T, { id: "avanti" });
+      AR.controllaFine(T);
+    }
+  }
 
   /* una copia, la mossa, le risposte dell'avversario fino a quando la
      mano torna a noi (o la domanda in sospeso si chiude) */
@@ -74,6 +113,7 @@ export function agenteRicerca({ AR, base = null, nome = "ricerca", campioni = 3,
       const s = await lui.scegli({ opzioni: o, stato: T });
       if (!s || !s.scelta || !AR.apply(T, s.scelta).ok) break;
     }
+    if (orizzonte === "suo") await giocaAvanti(T, me);
     return AR.valuta(T, me, pesi);
   }
 
@@ -83,7 +123,8 @@ export function agenteRicerca({ AR, base = null, nome = "ricerca", campioni = 3,
     const valori = [];
     try {
       for (let k = 0; k < campioni; k++){
-        D.setSource(D.seeded(((seme * 7919) ^ (passo * 104729) ^ (k * 1299709)) >>> 0 || 1));
+        const sk = ((seme * 7919) ^ (passo * 104729) ^ (k * 1299709)) >>> 0 || 1;
+        D.setSource(orizzonte ? D.seededPerGesto(sk) : D.seeded(sk));
         const v = await prova(S, mossa, me, k);
         if (v != null) valori.push(v);
       }

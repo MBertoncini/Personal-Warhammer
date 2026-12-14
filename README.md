@@ -364,6 +364,7 @@ node tools/partita.mjs --liste 4,9 --partite 150 --specchio   # ogni seme due vo
 node tools/partita.mjs --ricerca A    # la parte A guarda una mossa avanti
 node tools/confronta-ia.mjs --x '{"tiro":0.5,"incanta":true}' --semi 4 --seme 11   # due modi di guardare avanti, uno contro l'altro
 node tools/confronta-ia.mjs --x '{"euristica":true,"piano":{"carica":0.5}}' --y euristica   # una soglia dell'euristica, contro quella di oggi
+node tools/confronta-ia.mjs --x '{"orizzonte":"suo"}' --semi 8 --seme 3001   # chi gioca avanti un turno, contro chi guarda un passo (ore, non minuti)
 node tools/partita.mjs --liste 4,4 --partite 100 --specchio --ricerca x   # quanto vale guardare avanti, con la stessa lista
 node tools/partita.mjs --liste 4,9 --partite 60 --estro --esperimento "Temple Guard"   # l'esperimento: quell'unità in ogni colonna, stessi dadi
 node tools/partita.mjs --scenario sxmttrgusdc7c   # uno scenario disegnato nell'app, da dati/scenari.json

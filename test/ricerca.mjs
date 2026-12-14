@@ -259,5 +259,46 @@ console.log('\nchi guarda avanti');
   ok('una partita intera con chi guarda avanti finisce, e senza mosse rifiutate', G.finita && !!e && rifiutate.length === 0);
 }
 
+console.log('\nguardando un turno avanti (orizzonte «suo»)');
+{
+  /* gli Skink davanti ai Black Orc, di nuovo: adesso la carica la
+     subiscono davvero nella copia, e la mischia si gioca */
+  const G = tavolo([['Skink Skirmishers 1', 24, 26, 0], ['Black Orc Mobs', 24, 10, 180]]);
+  G.casella = casella('mosse'); G.army = 'A';
+  const o = { ...AR.options(G) };
+  o.list = o.list.filter(x => x.id !== 'obiettivo');
+  D.setSource(D.seeded(5));
+  const r = await agenteRicerca({ AR, orizzonte: 'suo' }).scegli({ opzioni: o, stato: G });
+  const dopo = D.roll(6).join();
+  D.setSource(D.seeded(5));
+  ok(`giocando il turno dei Black Orc, gli Skink non avanzano sotto la carica («${r.scelta.id}»)`, r.scelta.id !== 'avanza' && /guardando/.test(r.perche));
+  ok('e i dadi della partita vera restano quelli', dopo === D.roll(6).join());
+}
+{
+  /* una partita intera: a ogni decisione la partita vera e la sua
+     sorgente di dadi sono quelle di prima. Le copie giocano un turno
+     intero — magia, mischie, fughe — e una cosa condivisa per sbaglio
+     cambierebbe la partita vera */
+  const foto = S => JSON.stringify(S, (k, v) => k === 'M' || k === 'log' || k === 'cache' || typeof v === 'function' ? undefined
+    : v instanceof Set ? [...v] : v instanceof Map ? [...v] : v);
+  D.setSource(D.seeded(3));
+  const G = AR.newBattle({ A, B, scenario: 'bm-strada' });
+  const R = agenteRicerca({ AR, orizzonte: 'suo', campioni: 1 });
+  let toccate = 0, chiamate = 0;
+  const spia = { nome: 'spia', async scegli(ctx){
+    const prima = foto(ctx.stato), src = D.getSource();
+    const r = await R.scegli(ctx);
+    chiamate++;
+    if (foto(ctx.stato) !== prima || D.getSource() !== src) toccate++;
+    return r;
+  } };
+  const rifiutate = [];
+  await AG.giocaPartita(AR, G, { A: spia, B: AG.agenteEuristico({}),
+    onPasso: x => { if (!x.esito.ok) rifiutate.push(`${x.mossa && x.mossa.id}: ${x.esito.text}`); } });
+  if (rifiutate.length) console.log('       ' + rifiutate.slice(0, 4).join(' | '));
+  ok(`la partita finisce, senza mosse rifiutate (${chiamate} decisioni)`, G.finita && rifiutate.length === 0 && chiamate > 20);
+  ok(`e nessuna decisione tocca la partita vera o i suoi dadi (${toccate} su ${chiamate})`, toccate === 0);
+}
+
 console.log(fails ? `\n${fails} prove fallite` : '\ntutte le prove passano');
 process.exit(fails ? 1 : 0);

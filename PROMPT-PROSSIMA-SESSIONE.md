@@ -829,6 +829,35 @@ Quello che resta aperto, in ordine di valore:
   confermato del 12-13 dicembre e' la soglia di carica. Per andare oltre
   servirebbe un'altra cosa, non un'altra soglia: guardare piu' turni
   avanti, o imparare i pesi dalle partite.
+- **guardare un turno avanti** — fatto il 2026-12-14, ed e' in
+  `agenteRicerca` come `orizzonte: "suo"` (`src/ricerca.js`), **spento
+  di suo**. Ogni mossa provata non si misura appena l'avversario ha
+  risposto: la copia si gioca avanti, il resto del nostro turno e tutto il
+  suo, con l'euristica senza estro da tutte e due le parti, e `valuta`
+  guarda la posizione quando la mano torna a noi.
+  - Contro chi guarda un passo solo, `tools/confronta-ia.mjs` su otto
+    semi mai usati (3001-3008), 1728 partite: **52% (50-54%), +23 punti
+    (2…45)**. Piccolo, ma l'intervallo non tocca lo zero.
+  - **I dadi per gesto sono la meta' del lavoro**: con un flusso solo
+    (52%, +7 su 432 partite, semi 2001-2002) il rumore di un turno intero
+    di dadi copriva la differenza fra le mosse; con `D.seededPerGesto`
+    nelle copie, sugli stessi semi, +58.
+  - **Costa**: una partita passa da 5 a circa 60 secondi per chi ci pensa
+    (340 copie giocate, 170 ms l'una; nel profilo il tempo va in
+    `layoutOf`/`boxOf`/`cornersOf`, `pointSegDist` e nei `norm` dei
+    nomi di `profiles.js` e `armies.js`, non nella ricerca). Le otto
+    serie hanno preso quasi quattro ore su undici lavoratori. Per questo
+    nell'avversario dell'app (`controai.js`) e nel simulatore non e'
+    acceso.
+  - Le prove (`test/ricerca.mjs`, «guardando un turno avanti»): una
+    partita intera in cui nessuna decisione tocca la partita vera o i suoi
+    dadi.
+  - Aperti: accenderlo nell'avversario dell'app (due o tre secondi a
+    mossa); un motore piu' veloce (le forme delle unita' e i nomi
+    normalizzati), che lo renderebbe meno caro dappertutto; provare solo
+    le migliori tre mosse del passo solo (scritto e mai misurato);
+    giocare avanti anche le cariche, che oggi le decide l'assegnazione
+    golosa senza turno dopo.
 
 ---
 

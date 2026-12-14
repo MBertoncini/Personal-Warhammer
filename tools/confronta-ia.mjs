@@ -10,7 +10,8 @@
  * `PESI`; «euristica» al posto del JSON mette l'euristica semplice, e
  * `"incanta":true` gli fa provare anche gli incantesimi;
  * `{"euristica":true,"piano":{"rischio":0.2}}` è l'euristica con una voce
- * del piano fissata, per misurare le sue soglie). Senza --y, y
+ * del piano fissata, per misurare le sue soglie; `"orizzonte":"suo"`
+ * gioca avanti fino al proprio turno dopo, vedi src/ricerca.js). Senza --y, y
  * è chi guarda avanti com'è oggi.
  *
  * Per ogni coppia di liste, scenario e seme si giocano QUATTRO partite:
@@ -65,7 +66,7 @@ if (!isMainThread){
           agente: (lista, nome, s) => {
             const p = pesi[lista === mia ? 'x' : 'y'];
             const base = AG.agenteEuristico({ nome, estro: D.seeded(SE.semeEstro(s, lista)), piano: p.piano || null });
-            return p === 'euristica' || p.euristica ? base : RI.agenteRicerca({ AR, base, nome, seme: s, incanta: !!p.incanta, pesi: { ...AR.PESI, ...p } });
+            return p === 'euristica' || p.euristica ? base : RI.agenteRicerca({ AR, base, nome, seme: s, incanta: !!p.incanta, orizzonte: p.orizzonte || 0, pesi: { ...AR.PESI, ...p } });
           } });
         const sua = mia === 'x' ? 'y' : 'x';
         for (const g of r) partite.push({ scarto: g.vp[mia] - g.vp[sua],
